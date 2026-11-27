@@ -1,0 +1,93 @@
+{
+  "title": "Bead on a rotating hoop",
+  "description": "A bead slides without friction on a vertical hoop of radius R that is spun about its vertical diameter at constant angular velocity w. y is up.",
+  "parameters": {
+    "m": "0.1 kg",
+    "R": "0.5 m",
+    "w": "6 rad/s",
+    "g": "9.81 m/s^2"
+  },
+  "coordinates": {
+    "theta": {
+      "unit": "rad",
+      "desc": "angle of the bead from the bottom of the hoop",
+      "initial": 0.3
+    }
+  },
+  "bodies": {
+    "bead": {
+      "mass": "m",
+      "pos": [
+        "R*sin(theta)*cos(w*t)",
+        "-R*cos(theta)",
+        "R*sin(theta)*sin(w*t)"
+      ]
+    }
+  },
+  "drivers": {
+    "hoop_edge": {
+      "pos": [
+        "R*cos(w*t)",
+        "0",
+        "R*sin(w*t)"
+      ]
+    }
+  },
+  "points": {
+    "top": {
+      "pos": [
+        "0",
+        "R",
+        "0"
+      ]
+    },
+    "bottom": {
+      "pos": [
+        "0",
+        "-R",
+        "0"
+      ]
+    }
+  },
+  "potentials": [
+    {
+      "type": "gravity",
+      "g": "g",
+      "direction": [
+        0,
+        -1,
+        0
+      ]
+    }
+  ],
+  "render": {
+    "bodies": {
+      "bead": {
+        "radius": 0.04,
+        "color": "#e4572e",
+        "trail": true
+      }
+    },
+    "links": [
+      {
+        "a": "top",
+        "b": "bottom",
+        "kind": "rod"
+      },
+      {
+        "a": "origin",
+        "b": "hoop_edge",
+        "kind": "rod"
+      },
+      {
+        "a": "origin",
+        "b": "bead",
+        "kind": "string"
+      }
+    ]
+  },
+  "dof": {
+    "count": 1,
+    "justification": "position on the hoop: 1 (rotation is prescribed)"
+  }
+}

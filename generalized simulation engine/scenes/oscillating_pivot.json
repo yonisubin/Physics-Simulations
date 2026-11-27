@@ -1,0 +1,64 @@
+{
+  "title": "Pendulum with a vertically oscillating pivot",
+  "description": "A pendulum whose pivot is driven up and down as A cos(w t) (Kapitza pendulum).",
+  "parameters": {
+    "m": "1 kg",
+    "L": "0.5 m",
+    "A": "0.05 m",
+    "w": "60 rad/s",
+    "g": "9.81 m/s^2"
+  },
+  "coordinates": {
+    "theta": {
+      "unit": "rad",
+      "desc": "angle from the downward vertical",
+      "initial": "170 deg"
+    }
+  },
+  "drivers": {
+    "pivot": {
+      "pos": [
+        "0",
+        "A*cos(w*t)"
+      ]
+    }
+  },
+  "bodies": {
+    "bob": {
+      "mass": "m",
+      "pos": [
+        "L*sin(theta)",
+        "A*cos(w*t) - L*cos(theta)"
+      ]
+    }
+  },
+  "potentials": [
+    {
+      "type": "gravity",
+      "g": "g",
+      "direction": [
+        0,
+        -1
+      ]
+    }
+  ],
+  "render": {
+    "bodies": {
+      "bob": {
+        "radius": 0.06,
+        "color": "#e4572e",
+        "trail": true
+      }
+    },
+    "links": [
+      {
+        "a": "pivot",
+        "b": "bob"
+      }
+    ]
+  },
+  "dof": {
+    "count": 1,
+    "justification": "swing angle: 1 (pivot motion is prescribed)"
+  }
+}

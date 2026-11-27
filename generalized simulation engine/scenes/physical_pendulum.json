@@ -1,0 +1,70 @@
+{
+  "title": "Physical pendulum (uniform rod)",
+  "description": "A uniform rod of length l pivoted at one end.",
+  "parameters": {
+    "m": "1 kg",
+    "l": "1 m",
+    "g": "9.81 m/s^2"
+  },
+  "coordinates": {
+    "theta": {
+      "unit": "rad",
+      "desc": "rod angle from the downward vertical",
+      "initial": "60 deg"
+    }
+  },
+  "rigid_bodies": {
+    "rod": {
+      "mass": "m",
+      "inertia": "m*l^2/12",
+      "pos": [
+        "l/2*sin(theta)",
+        "-l/2*cos(theta)"
+      ],
+      "angle": "theta"
+    }
+  },
+  "points": {
+    "pivot": {
+      "pos": [
+        "0",
+        "0"
+      ]
+    }
+  },
+  "potentials": [
+    {
+      "type": "gravity",
+      "g": "g",
+      "direction": [
+        0,
+        -1
+      ]
+    }
+  ],
+  "render": {
+    "bodies": {
+      "rod": {
+        "radius": 0.05,
+        "color": "#e4572e"
+      }
+    },
+    "links": [
+      {
+        "a": "pivot",
+        "b": "rod",
+        "kind": "rod"
+      }
+    ]
+  },
+  "dof": {
+    "count": 1,
+    "justification": "rod angle: 1"
+  },
+  "expectations": [
+    {
+      "expr": "sqrt(3*g/(2*l))",
+      "note": "uniform rod pivoted at one end"
+    }
+  ]
+}

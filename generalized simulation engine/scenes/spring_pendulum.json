@@ -1,0 +1,79 @@
+{
+  "title": "Spring pendulum",
+  "description": "A mass hanging from a fixed pivot on a spring, free to swing and stretch in a vertical plane.",
+  "parameters": {
+    "m": "1 kg",
+    "k": "40 N/m",
+    "L0": "0.5 m",
+    "g": "9.81 m/s^2"
+  },
+  "coordinates": {
+    "r": {
+      "unit": "m",
+      "desc": "spring length",
+      "initial": 0.8,
+      "positive": true
+    },
+    "theta": {
+      "unit": "rad",
+      "desc": "angle from the downward vertical",
+      "initial": "40 deg"
+    }
+  },
+  "bodies": {
+    "bob": {
+      "mass": "m",
+      "pos": [
+        "r*sin(theta)",
+        "-r*cos(theta)"
+      ]
+    }
+  },
+  "potentials": [
+    {
+      "type": "gravity",
+      "g": "g",
+      "direction": [
+        0,
+        -1
+      ]
+    },
+    {
+      "type": "spring",
+      "a": "origin",
+      "b": "bob",
+      "k": "k",
+      "rest": "L0"
+    }
+  ],
+  "render": {
+    "bodies": {
+      "bob": {
+        "radius": 0.07,
+        "color": "#e4572e",
+        "trail": true
+      }
+    },
+    "links": [
+      {
+        "a": "origin",
+        "b": "bob",
+        "kind": "spring"
+      }
+    ]
+  },
+  "dof": {
+    "count": 2,
+    "justification": "spring length: 1, angle: 1 -> 2"
+  },
+  "expectations": [
+    {
+      "expr": "sqrt(k/m)",
+      "note": "radial mode"
+    },
+    {
+      "expr": "sqrt(g/(L0 + m*g/k))",
+      "note": "swing mode at the stretched equilibrium length"
+    }
+  ]
+}

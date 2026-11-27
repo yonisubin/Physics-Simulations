@@ -1,0 +1,77 @@
+{
+  "title": "Damped mass on a spring",
+  "description": "A mass hanging from a spring with linear viscous damping.",
+  "parameters": {
+    "m": "1 kg",
+    "k": "20 N/m",
+    "L0": "0.5 m",
+    "c": "0.4 kg/s",
+    "g": "9.81 m/s^2"
+  },
+  "coordinates": {
+    "y": {
+      "unit": "m",
+      "desc": "height of the mass (negative below the support)",
+      "initial": -1.0
+    }
+  },
+  "bodies": {
+    "mass": {
+      "mass": "m",
+      "pos": [
+        "0",
+        "y"
+      ]
+    }
+  },
+  "potentials": [
+    {
+      "type": "gravity",
+      "g": "g",
+      "direction": [
+        0,
+        -1
+      ]
+    },
+    {
+      "type": "spring",
+      "a": "origin",
+      "b": "mass",
+      "k": "k",
+      "rest": "L0"
+    }
+  ],
+  "dissipation": [
+    {
+      "type": "linear",
+      "coordinate": "y",
+      "b": "c"
+    }
+  ],
+  "render": {
+    "bodies": {
+      "mass": {
+        "radius": 0.1,
+        "color": "#4f8cff",
+        "shape": "box"
+      }
+    },
+    "links": [
+      {
+        "a": "origin",
+        "b": "mass",
+        "kind": "spring"
+      }
+    ]
+  },
+  "dof": {
+    "count": 1,
+    "justification": "vertical position: 1"
+  },
+  "expectations": [
+    {
+      "expr": "sqrt(k/m)",
+      "note": "undamped natural frequency"
+    }
+  ]
+}

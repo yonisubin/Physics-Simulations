@@ -1,0 +1,86 @@
+{
+  "title": "Pendulum on a spring hanging from a sliding cart",
+  "description": "The worked example from the spec.",
+  "parameters": {
+    "M": "2 kg",
+    "m": "1 kg",
+    "L0": "0.5 m",
+    "k": "40 N/m",
+    "g": "9.81 m/s^2"
+  },
+  "coordinates": {
+    "x": {
+      "unit": "m",
+      "desc": "cart position"
+    },
+    "r": {
+      "unit": "m",
+      "desc": "spring length",
+      "initial": 0.7,
+      "positive": true
+    },
+    "theta": {
+      "unit": "rad",
+      "desc": "angle from vertical",
+      "initial": "30 deg"
+    }
+  },
+  "bodies": {
+    "cart": {
+      "mass": "M",
+      "pos": [
+        "x",
+        "0"
+      ]
+    },
+    "bob": {
+      "mass": "m",
+      "pos": [
+        "x + r*sin(theta)",
+        "-r*cos(theta)"
+      ]
+    }
+  },
+  "potentials": [
+    {
+      "type": "gravity",
+      "g": "g",
+      "direction": [
+        0,
+        -1
+      ]
+    },
+    {
+      "type": "spring",
+      "a": "cart",
+      "b": "bob",
+      "k": "k",
+      "rest": "L0"
+    }
+  ],
+  "render": {
+    "bodies": {
+      "cart": {
+        "radius": 0.15,
+        "color": "#8c8c8c",
+        "shape": "box"
+      },
+      "bob": {
+        "radius": 0.07,
+        "color": "#e4572e",
+        "trail": true
+      }
+    },
+    "links": [
+      {
+        "a": "cart",
+        "b": "bob",
+        "kind": "spring"
+      }
+    ]
+  },
+  "dof": {
+    "count": 3,
+    "justification": "cart: 1, spring length: 1, swing angle: 1 -> 3"
+  }
+}

@@ -1,0 +1,76 @@
+{
+  "title": "Double pendulum",
+  "description": "Two point masses on rigid massless rods, each angle measured from the downward vertical.",
+  "parameters": {
+    "m1": "1 kg",
+    "m2": "1 kg",
+    "L1": "1 m",
+    "L2": "1 m",
+    "g": "9.81 m/s^2"
+  },
+  "coordinates": {
+    "theta1": {
+      "unit": "rad",
+      "desc": "upper rod angle from vertical",
+      "initial": "120 deg"
+    },
+    "theta2": {
+      "unit": "rad",
+      "desc": "lower rod angle from vertical",
+      "initial": "-20 deg"
+    }
+  },
+  "bodies": {
+    "bob1": {
+      "mass": "m1",
+      "pos": [
+        "L1*sin(theta1)",
+        "-L1*cos(theta1)"
+      ]
+    },
+    "bob2": {
+      "mass": "m2",
+      "pos": [
+        "L1*sin(theta1) + L2*sin(theta2)",
+        "-L1*cos(theta1) - L2*cos(theta2)"
+      ]
+    }
+  },
+  "potentials": [
+    {
+      "type": "gravity",
+      "g": "g",
+      "direction": [
+        0,
+        -1
+      ]
+    }
+  ],
+  "render": {
+    "bodies": {
+      "bob1": {
+        "radius": 0.07,
+        "color": "#4f8cff"
+      },
+      "bob2": {
+        "radius": 0.07,
+        "color": "#e4572e",
+        "trail": true
+      }
+    },
+    "links": [
+      {
+        "a": "origin",
+        "b": "bob1"
+      },
+      {
+        "a": "bob1",
+        "b": "bob2"
+      }
+    ]
+  },
+  "dof": {
+    "count": 2,
+    "justification": "upper angle: 1, lower angle: 1 -> 2"
+  }
+}

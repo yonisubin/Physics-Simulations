@@ -1,0 +1,61 @@
+{
+  "title": "Spherical pendulum",
+  "description": "A point mass on a rigid rod free to swing in 3D. y is up.",
+  "parameters": {
+    "m": "1 kg",
+    "L": "1 m",
+    "g": "9.81 m/s^2"
+  },
+  "coordinates": {
+    "theta": {
+      "unit": "rad",
+      "desc": "polar angle from the downward vertical",
+      "initial": 0.6
+    },
+    "phi": {
+      "unit": "rad",
+      "desc": "azimuthal angle about the vertical",
+      "velocity": 3.0
+    }
+  },
+  "bodies": {
+    "bob": {
+      "mass": "m",
+      "pos": [
+        "L*sin(theta)*cos(phi)",
+        "-L*cos(theta)",
+        "L*sin(theta)*sin(phi)"
+      ]
+    }
+  },
+  "potentials": [
+    {
+      "type": "gravity",
+      "g": "g",
+      "direction": [
+        0,
+        -1,
+        0
+      ]
+    }
+  ],
+  "render": {
+    "bodies": {
+      "bob": {
+        "radius": 0.08,
+        "color": "#e4572e",
+        "trail": true
+      }
+    },
+    "links": [
+      {
+        "a": "origin",
+        "b": "bob"
+      }
+    ]
+  },
+  "dof": {
+    "count": 2,
+    "justification": "polar angle: 1, azimuth: 1 -> 2"
+  }
+}

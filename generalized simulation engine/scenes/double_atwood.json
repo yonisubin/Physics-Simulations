@@ -1,0 +1,126 @@
+{
+  "title": "Double Atwood machine",
+  "description": "A fixed pulley carries m1 on one side and a second massless pulley on the other; the second pulley carries m2 and m3.",
+  "parameters": {
+    "m1": "3 kg",
+    "m2": "1 kg",
+    "m3": "1.5 kg",
+    "l1": "2 m",
+    "l2": "1 m",
+    "d1": "0.3 m",
+    "d2": "0.15 m",
+    "g": "9.81 m/s^2"
+  },
+  "coordinates": {
+    "x": {
+      "unit": "m",
+      "desc": "depth of m1 below the fixed pulley",
+      "initial": 1.0
+    },
+    "y": {
+      "unit": "m",
+      "desc": "depth of m2 below the movable pulley",
+      "initial": 0.5
+    }
+  },
+  "bodies": {
+    "mass1": {
+      "mass": "m1",
+      "pos": [
+        "-d1",
+        "-x"
+      ]
+    },
+    "mass2": {
+      "mass": "m2",
+      "pos": [
+        "d1 - d2",
+        "-(l1 - x) - y"
+      ]
+    },
+    "mass3": {
+      "mass": "m3",
+      "pos": [
+        "d1 + d2",
+        "-(l1 - x) - (l2 - y)"
+      ]
+    }
+  },
+  "points": {
+    "fixed_l": {
+      "pos": [
+        "-d1",
+        "0"
+      ]
+    },
+    "fixed_r": {
+      "pos": [
+        "d1",
+        "0"
+      ]
+    }
+  },
+  "potentials": [
+    {
+      "type": "gravity",
+      "g": "g",
+      "direction": [
+        0,
+        -1
+      ]
+    }
+  ],
+  "render": {
+    "bodies": {
+      "mass1": {
+        "radius": 0.1,
+        "color": "#4f8cff",
+        "shape": "box"
+      },
+      "mass2": {
+        "radius": 0.08,
+        "color": "#e4572e",
+        "shape": "box"
+      },
+      "mass3": {
+        "radius": 0.08,
+        "color": "#2ca58d",
+        "shape": "box"
+      }
+    },
+    "links": [
+      {
+        "a": "fixed_l",
+        "b": "fixed_r",
+        "kind": "string"
+      },
+      {
+        "a": "fixed_l",
+        "b": "mass1",
+        "kind": "string"
+      },
+      {
+        "a": "fixed_r",
+        "b": "mass2",
+        "kind": "string"
+      },
+      {
+        "a": "fixed_r",
+        "b": "mass3",
+        "kind": "string"
+      }
+    ]
+  },
+  "dof": {
+    "count": 2,
+    "justification": "first string: 1, second string: 1 -> 2"
+  },
+  "expectations": [
+    {
+      "kind": "acceleration",
+      "coordinate": "x",
+      "expr": "g*(m1*(m2 + m3) - 4*m2*m3)/(m1*(m2 + m3) + 4*m2*m3)",
+      "note": "Morin: acceleration of m1 in a double Atwood machine"
+    }
+  ]
+}

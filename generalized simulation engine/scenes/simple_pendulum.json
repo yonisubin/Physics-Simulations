@@ -1,0 +1,61 @@
+{
+  "title": "Simple pendulum",
+  "description": "A point mass on a rigid massless rod swinging in a vertical plane.",
+  "parameters": {
+    "m": "1 kg",
+    "L": "1 m",
+    "g": "9.81 m/s^2"
+  },
+  "coordinates": {
+    "theta": {
+      "unit": "rad",
+      "desc": "angle from the downward vertical",
+      "initial": "30 deg"
+    }
+  },
+  "bodies": {
+    "bob": {
+      "mass": "m",
+      "pos": [
+        "L*sin(theta)",
+        "-L*cos(theta)"
+      ]
+    }
+  },
+  "potentials": [
+    {
+      "type": "gravity",
+      "g": "g",
+      "direction": [
+        0,
+        -1
+      ]
+    }
+  ],
+  "render": {
+    "bodies": {
+      "bob": {
+        "radius": 0.08,
+        "color": "#e4572e",
+        "trail": true
+      }
+    },
+    "links": [
+      {
+        "a": "origin",
+        "b": "bob",
+        "kind": "rod"
+      }
+    ]
+  },
+  "dof": {
+    "count": 1,
+    "justification": "swing angle: 1"
+  },
+  "expectations": [
+    {
+      "expr": "sqrt(g/L)",
+      "note": "small oscillations: omega = sqrt(g/L)"
+    }
+  ]
+}
