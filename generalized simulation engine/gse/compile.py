@@ -50,6 +50,7 @@ class CompiledModel:
     _momenta0: object     # dL/dqd at qd = 0
     _dLdq: object
     _jac: object
+    _vel: object = None   # Cartesian velocities of every named point, (npts*3,)
 
     @property
     def n(self) -> int:
@@ -132,6 +133,11 @@ class CompiledModel:
     def momenta(self, t, Y, p):
         return self._momenta(*self._split(t, Y), *p)
 
+    def velocities(self, t, Y, p) -> np.ndarray:
+        """Cartesian velocities, shape (n_points, 3, N), in the order of point_names."""
+        out = self._vel(*self._split(t, Y), *p)
+        return out.reshape(len(self.point_names), 3, *out.shape[1:])
+
     def position_jacobian(self, t, q, p) -> np.ndarray:
         n = self.n
         args = (t, *q, *np.zeros(n), *p)
@@ -202,4 +208,5 @@ def compile_model(d: Derivation) -> CompiledModel:
         _momenta0=_lam(args, sp.Matrix([m.subs(zero_qd) for m in momenta])),
         _dLdq=_lam(args, sp.Matrix([sp.diff(d.L, qi) + d.Q[i] for i, qi in enumerate(q)])),
         _jac=_lam(args, jac),
+        _vel=_vec_lam(args, [e for name in point_names for e in d.velocities[name]]),
     )

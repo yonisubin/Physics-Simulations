@@ -1,0 +1,118 @@
+{
+  "name": "atwood",
+  "tier": 1,
+  "reference": "atwood",
+  "horizon": 3.0,
+  "phrasings": [
+    {
+      "style": "terse",
+      "text": "Atwood machine: 2 kg and 1.5 kg masses over a massless frictionless pulley, string length 2 m, the two strands 0.4 m apart, g = 9.81 m/s^2.",
+      "expect": "scene"
+    },
+    {
+      "style": "underspecified",
+      "text": "Two masses, 2 kg and 1.5 kg, hang over a pulley (string 2 m long, strands 0.4 m apart); g = 9.81 m/s^2.",
+      "expect": "any"
+    }
+  ],
+  "alternates": [
+    {
+      "note": "the other mass's depth as the coordinate",
+      "scene": {
+        "title": "Atwood machine",
+        "description": "Two masses hang on either side of a massless frictionless pulley, joined by an inextensible string.",
+        "parameters": {
+          "m1": "2 kg",
+          "m2": "1.5 kg",
+          "l": "2 m",
+          "d": "0.2 m",
+          "g": "9.81 m/s^2"
+        },
+        "coordinates": {
+          "z": {
+            "unit": "m",
+            "desc": "depth of m2 below the pulley",
+            "initial": 1.0
+          }
+        },
+        "bodies": {
+          "mass1": {
+            "mass": "m1",
+            "pos": [
+              "-d",
+              "-(l - z)"
+            ]
+          },
+          "mass2": {
+            "mass": "m2",
+            "pos": [
+              "d",
+              "-z"
+            ]
+          }
+        },
+        "points": {
+          "left": {
+            "pos": [
+              "-d",
+              "0"
+            ]
+          },
+          "right": {
+            "pos": [
+              "d",
+              "0"
+            ]
+          }
+        },
+        "potentials": [
+          {
+            "type": "gravity",
+            "g": "g",
+            "direction": [
+              0,
+              -1
+            ]
+          }
+        ],
+        "render": {
+          "bodies": {
+            "mass1": {
+              "radius": 0.1,
+              "color": "#4f8cff",
+              "shape": "box"
+            },
+            "mass2": {
+              "radius": 0.1,
+              "color": "#e4572e",
+              "shape": "box"
+            }
+          },
+          "links": [
+            {
+              "a": "left",
+              "b": "mass1",
+              "kind": "string"
+            },
+            {
+              "a": "right",
+              "b": "mass2",
+              "kind": "string"
+            },
+            {
+              "a": "left",
+              "b": "right",
+              "kind": "string"
+            }
+          ]
+        },
+        "dof": {
+          "count": 1,
+          "justification": "string position: 1"
+        },
+        "expectations": []
+      }
+    }
+  ],
+  "wrong": []
+}

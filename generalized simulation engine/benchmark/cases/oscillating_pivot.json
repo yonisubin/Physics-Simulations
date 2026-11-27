@@ -1,0 +1,15 @@
+{
+  "name": "oscillating_pivot",
+  "tier": 2,
+  "reference": "oscillating_pivot",
+  "horizon": 2.0,
+  "phrasings": [
+    {
+      "style": "detailed",
+      "text": "A 1 kg bob on a 0.5 m massless rod hangs from a pivot that is driven vertically as y = A cos(w t) with A = 0.05 m and w = 60 rad/s (Kapitza pendulum). g = 9.81 m/s^2.",
+      "expect": "scene"
+    }
+  ],
+  "alternates": [],
+  "wrong": []
+}

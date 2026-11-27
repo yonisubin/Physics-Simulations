@@ -1,0 +1,15 @@
+{
+  "name": "colliding_balls",
+  "tier": 1,
+  "reference": null,
+  "horizon": 0,
+  "phrasings": [
+    {
+      "style": "out_of_scope",
+      "text": "Two billiard balls collide elastically on a table.",
+      "expect": "decline"
+    }
+  ],
+  "alternates": [],
+  "wrong": []
+}

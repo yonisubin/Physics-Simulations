@@ -1,0 +1,150 @@
+{
+  "name": "simple_pendulum",
+  "tier": 1,
+  "reference": "simple_pendulum",
+  "horizon": 3.0,
+  "phrasings": [
+    {
+      "style": "terse",
+      "text": "Simple pendulum: 1 kg bob on a massless 1 m rod, g = 9.81 m/s^2.",
+      "expect": "scene"
+    },
+    {
+      "style": "detailed",
+      "text": "A point mass of 1 kg hangs from a fixed frictionless pivot on a rigid massless rod of length 1 m and swings in a vertical plane under gravity (g = 9.81 m/s^2).",
+      "expect": "scene"
+    },
+    {
+      "style": "underspecified",
+      "text": "A 1 kg mass hangs 1 m below a pivot and swings; g = 9.81 m/s^2.",
+      "expect": "any"
+    }
+  ],
+  "alternates": [
+    {
+      "note": "angle from the upward vertical",
+      "scene": {
+        "title": "Simple pendulum",
+        "description": "A point mass on a rigid massless rod swinging in a vertical plane.",
+        "parameters": {
+          "m": "1 kg",
+          "L": "1 m",
+          "g": "9.81 m/s^2"
+        },
+        "coordinates": {
+          "phi": {
+            "unit": "rad",
+            "desc": "angle from the upward vertical",
+            "initial": 2.6
+          }
+        },
+        "bodies": {
+          "bob": {
+            "mass": "m",
+            "pos": [
+              "L*sin(phi)",
+              "L*cos(phi)"
+            ]
+          }
+        },
+        "potentials": [
+          {
+            "type": "gravity",
+            "g": "g",
+            "direction": [
+              0,
+              -1
+            ]
+          }
+        ],
+        "render": {
+          "bodies": {
+            "bob": {
+              "radius": 0.08,
+              "color": "#e4572e",
+              "trail": true
+            }
+          },
+          "links": [
+            {
+              "a": "origin",
+              "b": "bob",
+              "kind": "rod"
+            }
+          ]
+        },
+        "dof": {
+          "count": 1,
+          "justification": "swing angle: 1"
+        },
+        "expectations": []
+      }
+    }
+  ],
+  "wrong": [
+    {
+      "note": "gravity points up: same geometry, wrong dynamics",
+      "scene": {
+        "title": "Simple pendulum",
+        "description": "A point mass on a rigid massless rod swinging in a vertical plane.",
+        "parameters": {
+          "m": "1 kg",
+          "L": "1 m",
+          "g": "9.81 m/s^2"
+        },
+        "coordinates": {
+          "theta": {
+            "unit": "rad",
+            "desc": "angle from the downward vertical",
+            "initial": "30 deg"
+          }
+        },
+        "bodies": {
+          "bob": {
+            "mass": "m",
+            "pos": [
+              "L*sin(theta)",
+              "-L*cos(theta)"
+            ]
+          }
+        },
+        "potentials": [
+          {
+            "type": "gravity",
+            "g": "g",
+            "direction": [
+              0,
+              1
+            ]
+          }
+        ],
+        "render": {
+          "bodies": {
+            "bob": {
+              "radius": 0.08,
+              "color": "#e4572e",
+              "trail": true
+            }
+          },
+          "links": [
+            {
+              "a": "origin",
+              "b": "bob",
+              "kind": "rod"
+            }
+          ]
+        },
+        "dof": {
+          "count": 1,
+          "justification": "swing angle: 1"
+        },
+        "expectations": [
+          {
+            "expr": "sqrt(g/L)",
+            "note": "small oscillations: omega = sqrt(g/L)"
+          }
+        ]
+      }
+    }
+  ]
+}

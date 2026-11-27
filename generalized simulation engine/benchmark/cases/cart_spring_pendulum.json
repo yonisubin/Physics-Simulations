@@ -1,0 +1,15 @@
+{
+  "name": "cart_spring_pendulum",
+  "tier": 3,
+  "reference": "cart_spring_pendulum",
+  "horizon": 3.0,
+  "phrasings": [
+    {
+      "style": "terse",
+      "text": "A pendulum hanging from a spring on a sliding cart: cart 2 kg on a frictionless horizontal track, bob 1 kg, spring k = 40 N/m with rest length 0.5 m, g = 9.81 m/s^2.",
+      "expect": "scene"
+    }
+  ],
+  "alternates": [],
+  "wrong": []
+}

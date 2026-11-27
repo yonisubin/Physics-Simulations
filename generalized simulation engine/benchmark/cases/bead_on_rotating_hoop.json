@@ -1,0 +1,15 @@
+{
+  "name": "bead_on_rotating_hoop",
+  "tier": 2,
+  "reference": "bead_on_rotating_hoop",
+  "horizon": 3.0,
+  "phrasings": [
+    {
+      "style": "detailed",
+      "text": "A 0.1 kg bead slides without friction on a vertical circular hoop of radius 0.5 m. The hoop spins about its vertical diameter at a constant 6 rad/s. g = 9.81 m/s^2.",
+      "expect": "scene"
+    }
+  ],
+  "alternates": [],
+  "wrong": []
+}

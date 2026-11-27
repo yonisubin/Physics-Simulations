@@ -1,0 +1,15 @@
+{
+  "name": "physical_pendulum",
+  "tier": 1,
+  "reference": "physical_pendulum",
+  "horizon": 3.0,
+  "phrasings": [
+    {
+      "style": "terse",
+      "text": "A uniform 1 kg rod of length 1 m pivoted at one end swings in a vertical plane; g = 9.81 m/s^2.",
+      "expect": "scene"
+    }
+  ],
+  "alternates": [],
+  "wrong": []
+}

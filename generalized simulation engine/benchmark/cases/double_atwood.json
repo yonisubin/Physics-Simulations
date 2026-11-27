@@ -1,0 +1,15 @@
+{
+  "name": "double_atwood",
+  "tier": 3,
+  "reference": "double_atwood",
+  "horizon": 3.0,
+  "phrasings": [
+    {
+      "style": "detailed",
+      "text": "Double Atwood machine with massless frictionless pulleys and strings: a fixed pulley carries a 3 kg mass on its left strand and a movable pulley on its right strand (strands 0.6 m apart, string length 2 m). The movable pulley carries 1 kg and 1.5 kg masses (strands 0.3 m apart, string length 1 m). g = 9.81 m/s^2.",
+      "expect": "scene"
+    }
+  ],
+  "alternates": [],
+  "wrong": []
+}

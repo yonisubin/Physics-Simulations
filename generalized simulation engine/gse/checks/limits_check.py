@@ -29,9 +29,14 @@ def find_equilibrium(model: CompiledModel, p: np.ndarray, guesses=None):
     starts += [y0[:n] + rng.normal(0, 0.5, n) for _ in range(4)]
     found = []
     for s in starts:
-        f_scale = max(1.0, float(np.max(np.abs(_force_at_rest(model, s, p)))))
+        with np.errstate(all="ignore"):
+            f0 = np.abs(_force_at_rest(model, s, p))
+        if not np.all(np.isfinite(f0)):
+            continue
+        f_scale = max(1.0, float(np.max(f0)))
         try:
-            sol = root(lambda q: _force_at_rest(model, q, p), s, method="hybr", tol=1e-12)
+            with np.errstate(all="ignore"):
+                sol = root(lambda q: _force_at_rest(model, q, p), s, method="hybr", tol=1e-12)
         except Exception:  # noqa: BLE001
             continue
         if not sol.success or not np.all(np.isfinite(sol.x)):

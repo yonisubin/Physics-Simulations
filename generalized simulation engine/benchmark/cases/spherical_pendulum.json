@@ -1,0 +1,20 @@
+{
+  "name": "spherical_pendulum",
+  "tier": 2,
+  "reference": "spherical_pendulum",
+  "horizon": 3.0,
+  "phrasings": [
+    {
+      "style": "terse",
+      "text": "Spherical pendulum: 1 kg bob on a 1 m rigid massless rod, free to swing in any direction in 3D, g = 9.81 m/s^2.",
+      "expect": "scene"
+    },
+    {
+      "style": "underspecified",
+      "text": "A 1 kg mass on a 1 m rod hangs from a ball joint; g = 9.81 m/s^2.",
+      "expect": "any"
+    }
+  ],
+  "alternates": [],
+  "wrong": []
+}

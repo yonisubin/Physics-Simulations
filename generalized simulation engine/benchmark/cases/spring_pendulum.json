@@ -1,0 +1,93 @@
+{
+  "name": "spring_pendulum",
+  "tier": 2,
+  "reference": "spring_pendulum",
+  "horizon": 3.0,
+  "phrasings": [
+    {
+      "style": "terse",
+      "text": "Elastic pendulum: 1 kg mass on a spring (k = 40 N/m, natural length 0.5 m) from a fixed pivot, swinging in a plane, g = 9.81 m/s^2.",
+      "expect": "scene"
+    },
+    {
+      "style": "detailed",
+      "text": "A 1 kg bob is attached to a fixed point by a massless spring of stiffness 40 N/m and rest length 0.5 m. It can both swing and stretch in a vertical plane under gravity g = 9.81 m/s^2.",
+      "expect": "scene"
+    }
+  ],
+  "alternates": [
+    {
+      "note": "Cartesian coordinates of the bob",
+      "scene": {
+        "title": "Spring pendulum",
+        "description": "A mass hanging from a fixed pivot on a spring, free to swing and stretch in a vertical plane.",
+        "parameters": {
+          "m": "1 kg",
+          "k": "40 N/m",
+          "L0": "0.5 m",
+          "g": "9.81 m/s^2"
+        },
+        "coordinates": {
+          "x": {
+            "unit": "m",
+            "desc": "horizontal position",
+            "initial": 0.5
+          },
+          "y": {
+            "unit": "m",
+            "desc": "vertical position",
+            "initial": -0.6
+          }
+        },
+        "bodies": {
+          "bob": {
+            "mass": "m",
+            "pos": [
+              "x",
+              "y"
+            ]
+          }
+        },
+        "potentials": [
+          {
+            "type": "gravity",
+            "g": "g",
+            "direction": [
+              0,
+              -1
+            ]
+          },
+          {
+            "type": "spring",
+            "a": "origin",
+            "b": "bob",
+            "k": "k",
+            "rest": "L0"
+          }
+        ],
+        "render": {
+          "bodies": {
+            "bob": {
+              "radius": 0.07,
+              "color": "#e4572e",
+              "trail": true
+            }
+          },
+          "links": [
+            {
+              "a": "origin",
+              "b": "bob",
+              "kind": "spring"
+            }
+          ]
+        },
+        "dof": {
+          "count": 2,
+          "justification": "spring length: 1, angle: 1 -> 2"
+        },
+        "expectations": []
+      }
+    }
+  ],
+  "wrong": []
+}

@@ -1,0 +1,180 @@
+{
+  "name": "double_pendulum",
+  "tier": 2,
+  "reference": "double_pendulum",
+  "horizon": 2.0,
+  "phrasings": [
+    {
+      "style": "terse",
+      "text": "Double pendulum, both bobs 1 kg, both rods 1 m and massless, g = 9.81 m/s^2.",
+      "expect": "scene"
+    },
+    {
+      "style": "detailed",
+      "text": "A 1 kg bob hangs from a fixed pivot on a 1 m rigid massless rod; a second 1 kg bob hangs from the first bob on another 1 m rigid massless rod. Everything moves in a vertical plane under g = 9.81 m/s^2.",
+      "expect": "scene"
+    }
+  ],
+  "alternates": [
+    {
+      "note": "relative angle for the lower rod",
+      "scene": {
+        "title": "Double pendulum",
+        "description": "Two point masses on rigid massless rods, each angle measured from the downward vertical.",
+        "parameters": {
+          "m1": "1 kg",
+          "m2": "1 kg",
+          "L1": "1 m",
+          "L2": "1 m",
+          "g": "9.81 m/s^2"
+        },
+        "coordinates": {
+          "theta1": {
+            "unit": "rad",
+            "desc": "upper angle",
+            "initial": "120 deg"
+          },
+          "phi": {
+            "unit": "rad",
+            "desc": "lower angle relative to the upper rod",
+            "initial": "-140 deg"
+          }
+        },
+        "bodies": {
+          "bob1": {
+            "mass": "m1",
+            "pos": [
+              "L1*sin(theta1)",
+              "-L1*cos(theta1)"
+            ]
+          },
+          "bob2": {
+            "mass": "m2",
+            "pos": [
+              "L1*sin(theta1) + L2*sin(theta1 + phi)",
+              "-L1*cos(theta1) - L2*cos(theta1 + phi)"
+            ]
+          }
+        },
+        "potentials": [
+          {
+            "type": "gravity",
+            "g": "g",
+            "direction": [
+              0,
+              -1
+            ]
+          }
+        ],
+        "render": {
+          "bodies": {
+            "bob1": {
+              "radius": 0.07,
+              "color": "#4f8cff"
+            },
+            "bob2": {
+              "radius": 0.07,
+              "color": "#e4572e",
+              "trail": true
+            }
+          },
+          "links": [
+            {
+              "a": "origin",
+              "b": "bob1"
+            },
+            {
+              "a": "bob1",
+              "b": "bob2"
+            }
+          ]
+        },
+        "dof": {
+          "count": 2,
+          "justification": "upper angle: 1, lower angle: 1 -> 2"
+        }
+      }
+    }
+  ],
+  "wrong": [
+    {
+      "note": "lower bob's x omits the upper rod's contribution",
+      "scene": {
+        "title": "Double pendulum",
+        "description": "Two point masses on rigid massless rods, each angle measured from the downward vertical.",
+        "parameters": {
+          "m1": "1 kg",
+          "m2": "1 kg",
+          "L1": "1 m",
+          "L2": "1 m",
+          "g": "9.81 m/s^2"
+        },
+        "coordinates": {
+          "theta1": {
+            "unit": "rad",
+            "desc": "upper rod angle from vertical",
+            "initial": "120 deg"
+          },
+          "theta2": {
+            "unit": "rad",
+            "desc": "lower rod angle from vertical",
+            "initial": "-20 deg"
+          }
+        },
+        "bodies": {
+          "bob1": {
+            "mass": "m1",
+            "pos": [
+              "L1*sin(theta1)",
+              "-L1*cos(theta1)"
+            ]
+          },
+          "bob2": {
+            "mass": "m2",
+            "pos": [
+              "L2*sin(theta2)",
+              "-L1*cos(theta1) - L2*cos(theta2)"
+            ]
+          }
+        },
+        "potentials": [
+          {
+            "type": "gravity",
+            "g": "g",
+            "direction": [
+              0,
+              -1
+            ]
+          }
+        ],
+        "render": {
+          "bodies": {
+            "bob1": {
+              "radius": 0.07,
+              "color": "#4f8cff"
+            },
+            "bob2": {
+              "radius": 0.07,
+              "color": "#e4572e",
+              "trail": true
+            }
+          },
+          "links": [
+            {
+              "a": "origin",
+              "b": "bob1"
+            },
+            {
+              "a": "bob1",
+              "b": "bob2"
+            }
+          ]
+        },
+        "dof": {
+          "count": 2,
+          "justification": "upper angle: 1, lower angle: 1 -> 2"
+        }
+      }
+    }
+  ]
+}

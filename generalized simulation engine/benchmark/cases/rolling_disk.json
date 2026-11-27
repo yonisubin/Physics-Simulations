@@ -1,0 +1,15 @@
+{
+  "name": "rolling_disk",
+  "tier": 2,
+  "reference": null,
+  "horizon": 0,
+  "phrasings": [
+    {
+      "style": "out_of_scope",
+      "text": "A coin rolls without slipping on a table and slowly falls over.",
+      "expect": "decline"
+    }
+  ],
+  "alternates": [],
+  "wrong": []
+}

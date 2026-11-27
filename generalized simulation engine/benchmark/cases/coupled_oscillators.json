@@ -1,0 +1,253 @@
+{
+  "name": "coupled_oscillators",
+  "tier": 1,
+  "reference": "coupled_oscillators",
+  "horizon": 3.0,
+  "phrasings": [
+    {
+      "style": "terse",
+      "text": "Two 1 kg masses on a frictionless line between two walls 3 m apart, joined wall-mass-mass-wall by three identical springs (k = 10 N/m, rest length 1 m).",
+      "expect": "scene"
+    }
+  ],
+  "alternates": [
+    {
+      "note": "normal-mode coordinates",
+      "scene": {
+        "title": "Coupled oscillators",
+        "description": "Two equal masses on a frictionless horizontal line, connected to two walls and to each other by three identical springs.",
+        "parameters": {
+          "m": "1 kg",
+          "k": "10 N/m",
+          "a": "1 m"
+        },
+        "coordinates": {
+          "s": {
+            "unit": "m",
+            "desc": "center-of-mass mode",
+            "initial": 0.1
+          },
+          "d": {
+            "unit": "m",
+            "desc": "stretch mode",
+            "initial": 0.1
+          }
+        },
+        "bodies": {
+          "mass1": {
+            "mass": "m",
+            "pos": [
+              "a + s + d",
+              "0"
+            ]
+          },
+          "mass2": {
+            "mass": "m",
+            "pos": [
+              "2*a + s - d",
+              "0"
+            ]
+          }
+        },
+        "points": {
+          "wall_l": {
+            "pos": [
+              "0",
+              "0"
+            ]
+          },
+          "wall_r": {
+            "pos": [
+              "3*a",
+              "0"
+            ]
+          }
+        },
+        "potentials": [
+          {
+            "type": "spring",
+            "a": "wall_l",
+            "b": "mass1",
+            "k": "k",
+            "rest": "a"
+          },
+          {
+            "type": "spring",
+            "a": "mass1",
+            "b": "mass2",
+            "k": "k",
+            "rest": "a"
+          },
+          {
+            "type": "spring",
+            "a": "mass2",
+            "b": "wall_r",
+            "k": "k",
+            "rest": "a"
+          }
+        ],
+        "render": {
+          "bodies": {
+            "mass1": {
+              "radius": 0.12,
+              "color": "#4f8cff",
+              "shape": "box",
+              "trail": false
+            },
+            "mass2": {
+              "radius": 0.12,
+              "color": "#e4572e",
+              "shape": "box"
+            }
+          },
+          "links": [
+            {
+              "a": "wall_l",
+              "b": "mass1",
+              "kind": "spring"
+            },
+            {
+              "a": "mass1",
+              "b": "mass2",
+              "kind": "spring"
+            },
+            {
+              "a": "mass2",
+              "b": "wall_r",
+              "kind": "spring"
+            }
+          ]
+        },
+        "dof": {
+          "count": 2,
+          "justification": "one displacement per mass -> 2"
+        },
+        "expectations": []
+      }
+    }
+  ],
+  "wrong": [
+    {
+      "note": "middle spring has the wrong rest length",
+      "scene": {
+        "title": "Coupled oscillators",
+        "description": "Two equal masses on a frictionless horizontal line, connected to two walls and to each other by three identical springs.",
+        "parameters": {
+          "m": "1 kg",
+          "k": "10 N/m",
+          "a": "1 m"
+        },
+        "coordinates": {
+          "x1": {
+            "unit": "m",
+            "desc": "displacement of mass 1",
+            "initial": 0.2
+          },
+          "x2": {
+            "unit": "m",
+            "desc": "displacement of mass 2"
+          }
+        },
+        "bodies": {
+          "mass1": {
+            "mass": "m",
+            "pos": [
+              "a + x1",
+              "0"
+            ]
+          },
+          "mass2": {
+            "mass": "m",
+            "pos": [
+              "2*a + x2",
+              "0"
+            ]
+          }
+        },
+        "points": {
+          "wall_l": {
+            "pos": [
+              "0",
+              "0"
+            ]
+          },
+          "wall_r": {
+            "pos": [
+              "3*a",
+              "0"
+            ]
+          }
+        },
+        "potentials": [
+          {
+            "type": "spring",
+            "a": "wall_l",
+            "b": "mass1",
+            "k": "k",
+            "rest": "a"
+          },
+          {
+            "type": "spring",
+            "a": "mass1",
+            "b": "mass2",
+            "k": "k",
+            "rest": "2*a"
+          },
+          {
+            "type": "spring",
+            "a": "mass2",
+            "b": "wall_r",
+            "k": "k",
+            "rest": "a"
+          }
+        ],
+        "render": {
+          "bodies": {
+            "mass1": {
+              "radius": 0.12,
+              "color": "#4f8cff",
+              "shape": "box",
+              "trail": false
+            },
+            "mass2": {
+              "radius": 0.12,
+              "color": "#e4572e",
+              "shape": "box"
+            }
+          },
+          "links": [
+            {
+              "a": "wall_l",
+              "b": "mass1",
+              "kind": "spring"
+            },
+            {
+              "a": "mass1",
+              "b": "mass2",
+              "kind": "spring"
+            },
+            {
+              "a": "mass2",
+              "b": "wall_r",
+              "kind": "spring"
+            }
+          ]
+        },
+        "dof": {
+          "count": 2,
+          "justification": "one displacement per mass -> 2"
+        },
+        "expectations": [
+          {
+            "expr": "sqrt(k/m)",
+            "note": "in-phase mode"
+          },
+          {
+            "expr": "sqrt(3*k/m)",
+            "note": "out-of-phase mode"
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,178 @@
+{
+  "name": "pendulum_on_cart",
+  "tier": 2,
+  "reference": "pendulum_on_cart",
+  "horizon": 3.0,
+  "phrasings": [
+    {
+      "style": "terse",
+      "text": "Pendulum (1 kg bob, 0.8 m massless rod) hanging from a 2 kg cart that slides freely on a horizontal frictionless track; g = 9.81 m/s^2.",
+      "expect": "scene"
+    },
+    {
+      "style": "underspecified",
+      "text": "A pendulum hangs from a cart (2 kg cart, 1 kg bob, 0.8 m) on a track; g = 9.81 m/s^2.",
+      "expect": "any"
+    }
+  ],
+  "alternates": [
+    {
+      "note": "bob's horizontal position as the coordinate",
+      "scene": {
+        "title": "Pendulum on a sliding cart",
+        "description": "A pendulum hanging from a cart that slides freely on a horizontal frictionless track.",
+        "parameters": {
+          "M": "2 kg",
+          "m": "1 kg",
+          "L": "0.8 m",
+          "g": "9.81 m/s^2"
+        },
+        "coordinates": {
+          "u": {
+            "unit": "m",
+            "desc": "horizontal position of the bob",
+            "initial": 0.56
+          },
+          "theta": {
+            "unit": "rad",
+            "desc": "angle",
+            "initial": "45 deg"
+          }
+        },
+        "bodies": {
+          "cart": {
+            "mass": "M",
+            "pos": [
+              "u - L*sin(theta)",
+              "0"
+            ]
+          },
+          "bob": {
+            "mass": "m",
+            "pos": [
+              "u",
+              "-L*cos(theta)"
+            ]
+          }
+        },
+        "potentials": [
+          {
+            "type": "gravity",
+            "g": "g",
+            "direction": [
+              0,
+              -1
+            ]
+          }
+        ],
+        "render": {
+          "bodies": {
+            "cart": {
+              "radius": 0.15,
+              "color": "#8c8c8c",
+              "shape": "box"
+            },
+            "bob": {
+              "radius": 0.07,
+              "color": "#e4572e",
+              "trail": true
+            }
+          },
+          "links": [
+            {
+              "a": "cart",
+              "b": "bob"
+            }
+          ]
+        },
+        "dof": {
+          "count": 2,
+          "justification": "cart: 1, swing angle: 1 -> 2"
+        },
+        "expectations": []
+      }
+    }
+  ],
+  "wrong": [
+    {
+      "note": "pendulum hung from a fixed point instead of the cart",
+      "scene": {
+        "title": "Pendulum on a sliding cart",
+        "description": "A pendulum hanging from a cart that slides freely on a horizontal frictionless track.",
+        "parameters": {
+          "M": "2 kg",
+          "m": "1 kg",
+          "L": "0.8 m",
+          "g": "9.81 m/s^2"
+        },
+        "coordinates": {
+          "x": {
+            "unit": "m",
+            "desc": "cart position"
+          },
+          "theta": {
+            "unit": "rad",
+            "desc": "pendulum angle from the downward vertical",
+            "initial": "45 deg"
+          }
+        },
+        "bodies": {
+          "cart": {
+            "mass": "M",
+            "pos": [
+              "x",
+              "0"
+            ]
+          },
+          "bob": {
+            "mass": "m",
+            "pos": [
+              "L*sin(theta)",
+              "-L*cos(theta)"
+            ]
+          }
+        },
+        "potentials": [
+          {
+            "type": "gravity",
+            "g": "g",
+            "direction": [
+              0,
+              -1
+            ]
+          }
+        ],
+        "render": {
+          "bodies": {
+            "cart": {
+              "radius": 0.15,
+              "color": "#8c8c8c",
+              "shape": "box"
+            },
+            "bob": {
+              "radius": 0.07,
+              "color": "#e4572e",
+              "trail": true
+            }
+          },
+          "links": [
+            {
+              "a": "cart",
+              "b": "bob"
+            }
+          ]
+        },
+        "dof": {
+          "count": 2,
+          "justification": "cart: 1, swing angle: 1 -> 2"
+        },
+        "expectations": [
+          {
+            "expr": "sqrt(g*(M + m)/(M*L))",
+            "note": "reduced-mass pendulum frequency"
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "name": "damped_oscillator",
+  "tier": 1,
+  "reference": "damped_oscillator",
+  "horizon": 3.0,
+  "phrasings": [
+    {
+      "style": "terse",
+      "text": "A 1 kg mass hangs from a spring (k = 20 N/m, rest length 0.5 m) with linear viscous damping 0.4 kg/s, moving only vertically; g = 9.81 m/s^2.",
+      "expect": "scene"
+    }
+  ],
+  "alternates": [],
+  "wrong": []
+}
