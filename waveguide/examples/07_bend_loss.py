@@ -1,9 +1,10 @@
-"""07 — Bend loss (BACKGROUND.md §10).
+"""07 — Why bent guides leak (BACKGROUND.md §10).
 
-A bend of radius R behaves like a straight guide whose index rises towards the
-outside of the bend, n(x)(1 + x/R). Beyond the 'radiation caustic', where
-n_clad(1 + x/R) exceeds n_eff, the light can no longer keep up and radiates
-away. Tighter bends bring the caustic closer, and the loss grows exponentially.
+On a bend, light on the outside of the curve has further to go and must travel
+faster to keep up. Far enough out it would have to beat the speed of light in the
+cladding, so it breaks away and radiates. A neat trick turns a bend of radius R
+into a *straight* guide whose index rises towards the outside, n(x)(1 + x/R), so
+the same tools work unchanged. The loss grows exponentially as R shrinks.
 """
 
 import warnings

@@ -1,10 +1,16 @@
-"""03 — Beam propagation basics (BACKGROUND.md §7).
+"""03 — Following a beam step by step (BACKGROUND.md §7).
 
-* a launched mode keeps its shape (the sanity check of §7)
-* an off-axis beam in a multimode slab zig-zags: the ray picture emerging from waves
-* what the window edges do: reflecting wall vs transparent boundary vs absorber
-* Δz convergence of Crank–Nicolson and split-step Fourier
-* animation of the wave crests of a mode, and of the zig-zag beam
+The beam propagation method (BPM) follows the slowly changing envelope of the light
+along the guide, one small step at a time. This script:
+
+* launches a guide's mode and checks that it keeps its shape over 5 mm, which is
+  the defining property of a mode
+* launches a tilted beam into a wide guide: it zig-zags like the ray picture, but
+  smoothly, because it is several modes interfering
+* aims a beam at the edge of the simulation window to compare a reflecting wall, a
+  "transparent" edge that lets light leave, and a soft absorbing layer
+* checks that halving the step size cuts the error by 4 (second-order accuracy)
+* animates the wave crests of a mode, and the zig-zag beam
 """
 
 import matplotlib.pyplot as plt
@@ -55,14 +61,14 @@ def main(outdir="output"):
     with viz.style():
         fig, axs = plt.subplots(1, 3, figsize=(13, 3.6), sharey=True)
         for ax, (method, bc, label) in zip(axs, [("cn", "dirichlet", "hard wall (Dirichlet)"),
-                                                 ("cn", "tbc", "transparent boundary (Hadley TBC)"),
-                                                 ("ssf", "absorber", "absorbing layer (SSF)")]):
+                                                 ("cn", "tbc", "transparent edge (Hadley TBC)"),
+                                                 ("ssf", "absorber", "soft absorbing layer")]):
             refl, r = boundary_reflection(method, bc)
             viz.plot_propagation(r, ax=ax, log=True, vmin_db=-50, colorbar=False, outline=False)
             ax.set_title(f"{label}\npower left in window: {refl:.1e}", fontsize=10)
             if ax is not axs[0]:
                 ax.set_ylabel("")
-        fig.suptitle("Light hitting the edge of the simulation window (log intensity)", fontweight="bold")
+        fig.suptitle("A beam hitting the edge of the simulation window (log brightness)", fontweight="bold")
         fig.tight_layout()
     viz.save(fig, figs / "03_boundaries.png")
 
@@ -70,8 +76,8 @@ def main(outdir="output"):
     dzs, ec = dz_convergence("cn")
     _, es = dz_convergence("ssf")
     fig = viz.plot_convergence(dzs, {"Crank–Nicolson": ec, "split-step Fourier": es}, xlabel="step Δz (µm)",
-                               ylabel="relative error of guided amplitudes",
-                               title="BPM step-size convergence (coupler, 400 µm)")
+                               ylabel="error in the trapped light",
+                               title="Halving the step size cuts the error 4×")
     viz.save(fig, figs / "03_dz_convergence.png")
     print(f"03: mode overlap after 5 mm = {eta:.12f}; done")
 

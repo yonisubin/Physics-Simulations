@@ -1,8 +1,8 @@
-"""06 — Y-branch splitter: loss vs branching angle (BACKGROUND.md §11–12).
+"""06 — The Y-branch: splitting light at a fork (BACKGROUND.md §11–12).
 
-A symmetric Y-branch splits light 50/50 by symmetry, but the sharp split point
-scatters light out of the guides. The loss grows with the branching angle, and
-large angles also push the paraxial model past its comfort zone.
+By symmetry a Y-shaped fork always splits light 50/50, but some light is lost at
+the fork because the light pattern can't reshape instantly. Gentler forks lose
+less. Loss is quoted in decibels: dB = −10 log10(P_out / P_in), so 0.1 dB ≈ 2 %.
 """
 
 import warnings

@@ -73,8 +73,10 @@ def test_gallery_builds_without_data(tmp_path):
 
     p = build(tmp_path)
     html = p.read_text()
-    assert html.startswith("<!doctype html>") and "Slab waveguide explorer" in html
-    assert "__DATA__" not in html
+    assert html.startswith("<!doctype html>") and "Light tunnelling between two guides" in html
+    for placeholder in ("__DATA__", "__ENGINE__", "__UI__", "__FIGS__", "__ANIMS__", "__VERSION__"):
+        assert placeholder not in html
+    assert "class Propagator" in html  # the live engine is inlined
 
 
 def test_cli_list(capsys):

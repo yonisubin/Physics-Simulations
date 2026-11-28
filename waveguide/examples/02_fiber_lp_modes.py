@@ -1,8 +1,13 @@
-"""02 — LP modes of a step-index fiber with the 2D mode solver (BACKGROUND.md §6).
+"""02 — Modes of a round optical fibre, from the 2D solver (BACKGROUND.md §6).
 
-* F1 (SMF-28-like, single-mode) and F2 (few-mode) cross-section modes
-* the LP11 pair is degenerate; it is rotated into its x- and y-lobed forms
-* universal b–V curves: 2D FD solver points on the exact Bessel-function curves
+A fibre's core is a circle, so its modes are 2D patterns: one round blob (LP01),
+two-lobed patterns (LP11), four-lobed ones (LP21) and so on. This script:
+
+* solves for the modes of a single-mode fibre (like standard telecom fibre) and a
+  fibre wide enough to carry a few modes
+* shows that the two LP11 patterns are twins (same speed, rotated by 90°)
+* compares the solver with the exact Bessel-function answer on the universal
+  "b–V" chart that fibre engineers use
 """
 
 import warnings

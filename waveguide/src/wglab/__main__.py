@@ -3,7 +3,8 @@
     demo [names...]   run the example scripts (all by default), build the
                       gallery and print the validation summary
     validate          run the V1–V15 validation suite and print the table
-    gallery           rebuild output/gallery/index.html from saved data
+    gallery           build the interactive page (output/gallery/index.html)
+    open              build it and open it in your browser
     list              list the available demos
 """
 
@@ -82,7 +83,17 @@ def cmd_validate(args) -> None:
 def cmd_gallery(args) -> None:
     from .gallery import build
 
-    print(build(args.out))
+    print(build(args.out, standalone=args.standalone, path=args.path))
+
+
+def cmd_open(args) -> None:
+    import webbrowser
+
+    from .gallery import build
+
+    path = build(args.out).resolve()
+    print(f"opening {path}")
+    webbrowser.open(path.as_uri())
 
 
 def cmd_list(args) -> None:
@@ -103,7 +114,12 @@ def main(argv=None) -> None:
     v.add_argument("--fast", action="store_true", help="only the quick checks")
     v.add_argument("--markdown", metavar="FILE", help="also write the table as markdown")
     v.set_defaults(func=cmd_validate)
-    sub.add_parser("gallery", help="rebuild the HTML gallery", parents=[common]).set_defaults(func=cmd_gallery)
+    gp = sub.add_parser("gallery", help="build the interactive page", parents=[common])
+    gp.add_argument("--standalone", action="store_true", help="no links to output figures (shareable single file)")
+    gp.add_argument("--path", help="where to write the page (default: OUT/gallery/index.html)")
+    gp.set_defaults(func=cmd_gallery)
+    sub.add_parser("open", help="build the interactive page and open it in a browser",
+                   parents=[common]).set_defaults(func=cmd_open)
     sub.add_parser("list", help="list demos", parents=[common]).set_defaults(func=cmd_list)
     args = p.parse_args(argv)
     args.func(args)

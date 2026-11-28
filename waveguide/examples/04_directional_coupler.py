@@ -1,8 +1,14 @@
-"""04 — The directional coupler: light tunnelling between guides (BACKGROUND.md §8).
+"""04 — Light tunnelling between two guides: the directional coupler (BACKGROUND.md §8).
 
-The headline result. The mode solver *predicts* L_c = π/(β_even − β_odd) from a
-single cross-section; the BPM, which knows nothing about supermodes, *measures*
-it from where the light goes. They agree to ~0.1 %.
+The headline result. Two guides a few µm apart share an even and an odd pattern
+(supermodes) that travel at slightly different speeds; their beating moves the
+light from one guide to the other over the coupling length L_c = π/(β_even − β_odd).
+
+The mode solver *predicts* L_c from one cross-section. The beam simulation, which
+knows nothing about supermodes, *measures* it from where the light goes. They
+agree to about 0.1 %. The script also shows that L_c grows exponentially with the
+gap, a realistic device with curved input/output guides, and that unequal guides
+never transfer all the light.
 """
 
 import warnings

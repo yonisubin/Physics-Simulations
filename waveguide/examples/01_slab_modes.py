@@ -1,9 +1,16 @@
-"""01 — Modes of a slab waveguide (BACKGROUND.md §3–6).
+"""01 — Modes: the light patterns a flat waveguide can carry (BACKGROUND.md §3–6).
 
-* the single-mode slab S1 and the multimode slab S2 drawn as a 'potential well'
-* n_eff vs core width: FD solver points on top of the exact curves
-* grid convergence: sub-pixel smoothing gives h², a staircased index does not
-* animation: modes appear one by one as the slab widens
+A slab waveguide is a flat strip of higher-index glass (the core) inside lower-index
+glass (the cladding). Only certain light patterns, the modes, travel along it without
+changing shape. This script:
+
+* draws the modes of a 4 µm guide (one mode) and a 12 µm guide (three modes), each
+  at the height of its effective index, like energy levels in a quantum well
+* plots effective index vs core width: dots from our grid-based solver sit on the
+  exact pen-and-paper curves
+* shows the error shrinking 4× each time the grid spacing halves, provided the
+  core edges are blurred correctly over a grid cell ("sub-pixel smoothing")
+* animates new modes appearing one by one as the core widens
 """
 
 import warnings

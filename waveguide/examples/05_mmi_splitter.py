@@ -1,15 +1,14 @@
-"""05 — 1×2 MMI splitter: self-imaging (BACKGROUND.md §9).
+"""05 — Splitting light 50/50 by self-imaging: the MMI splitter (BACKGROUND.md §9).
 
-Light from a narrow guide excites the (even) modes of a 20 µm wide section.
-Their phases drift apart and come back into step: at 3L_π/8 the input
-reappears as two copies, and two output guides placed there split the light
-50/50.
+A narrow guide feeds a wide section that carries several modes. Each mode travels
+at its own speed, so their interference pattern keeps changing, and at special
+lengths the input pattern re-forms: once, or as two side-by-side copies. Putting
+two output guides at the two copies gives a 50/50 splitter.
 
-An honest finding: at this low index contrast (Δn = 0.01) the MMI holds only
-five modes and their β spacing is not quite the ideal ν(ν+2) law behind the
-3L_π/8 formula, so the best length is ~6 % longer than 3L_π/8. An exact modal
-propagation analysis (mode solver β values, no BPM) predicts the same optimum
-as the BPM to within 1 %.
+An honest finding: with this small index difference (0.01) the wide section holds
+only five modes, so the textbook length 3L_π/8 (which assumes many modes) is about
+6 % too short. An exact calculation that adds up the five modes one by one agrees
+with the beam simulation to better than 1 %.
 """
 
 import copy
@@ -29,7 +28,7 @@ def main(outdir="output"):
     s = mmi_study()
     acc = 30.0  # access length used for the long run in mmi_study
     print(f"W_e = {s['We']:.2f} µm, L_pi = {s['Lpi']:.1f} µm")
-    print(f"3 L_pi/8 = {s['L_pred']:.1f} µm | MPA optimum {s['L_mpa']:.1f} µm | BPM optimum {s['L_bpm']:.1f} µm")
+    print(f"3 L_pi/8 = {s['L_pred']:.1f} µm | exact mode-by-mode optimum {s['L_mpa']:.1f} µm | simulation optimum {s['L_bpm']:.1f} µm")
     print(f"device at 3L_pi/8: imbalance {s['imbalance_db']:.4f} dB, excess loss {s['excess_loss_db']:.3f} dB")
 
     # 1. the device
@@ -54,7 +53,7 @@ def main(outdir="output"):
             a1.axvline(L, color=c, ls="--", lw=1)
             a1.text(L, y, lab, color=c, fontsize=8, va=va, ha=ha)
         a2.plot(s["z_mmi"], s["eta1"] + s["eta2"], color="#d62728", lw=2, label="BPM: power into both outputs")
-        a2.plot(s["mpa_L"], s["mpa_eta"], "k:", lw=1.5, label="exact modal propagation (mode solver)")
+        a2.plot(s["mpa_L"], s["mpa_eta"], "k:", lw=1.5, label="exact mode-by-mode calculation")
         a2.axvline(s["L_pred"], color="0.4", ls="--", lw=1, label=f"3L_π/8 = {s['L_pred']:.0f} µm")
         a2.axvline(s["L_bpm"], color="#1f77b4", ls="--", lw=1, label=f"BPM optimum = {s['L_bpm']:.0f} µm")
         a2.set_ylim(0, 1.05)
@@ -78,7 +77,7 @@ def main(outdir="output"):
         a2.plot(range(len(mm)), ratio, "o-", color="#d62728", label="mode solver")
         a2.set_xlabel("mode number ν")
         a2.set_ylabel("(β₀ − β_ν) / (β₀ − β₁)")
-        a2.set_title("Mode spacing departs from the quadratic law near cutoff")
+        a2.set_title("Why the textbook length is off: mode speeds aren't quite quadratic")
         a2.legend(fontsize=8)
         fig.tight_layout()
     viz.save(fig, figs / "05_mmi_modes.png")

@@ -295,7 +295,7 @@ def v14_mmi() -> Check:
     ok = s["imbalance_db"] < 0.1 and s["excess_loss_db"] < 0.5 and abs(dev_vs_mpa) < 0.02
     return Check("V14", "MMI 1×2 self-imaging (M1)",
                  f"imb {s['imbalance_db']:.3f} dB, loss {s['excess_loss_db']:.2f} dB, "
-                 f"L_opt {100 * dev_vs_mpa:+.1f}% vs MPA ({100 * dev_vs_3lpi8:+.1f}% vs 3Lπ/8)",
+                 f"L_opt {100 * dev_vs_mpa:+.1f}% vs exact mode sum ({100 * dev_vs_3lpi8:+.1f}% vs 3Lπ/8)",
                  "imb < 0.1 dB, loss < 0.5 dB, L_opt ±2 %*", ok,
                  data={k: s[k] for k in ("L_pred", "L_mpa", "L_bpm", "imbalance_db", "excess_loss_db")})
 

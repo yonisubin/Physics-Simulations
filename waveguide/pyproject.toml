@@ -27,6 +27,9 @@ wglab = "wglab.__main__:main"
 [tool.setuptools.packages.find]
 where = ["src"]
 
+[tool.setuptools.package-data]
+wglab = ["web/*"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 markers = ["slow: long-running validation (deselect with -m 'not slow')"]

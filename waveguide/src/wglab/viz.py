@@ -224,13 +224,13 @@ def plot_transfer(z, P1, P2, Lc_pred: float | None = None, Lc_fit: float | None 
         ax.plot(z * zs, P2, color="#d62728", lw=2, label="P₂ (neighbour)")
         if Lc_pred:
             ax.plot(z * zs, np.sin(np.pi * z / (2 * Lc_pred)) ** 2 * (P1[0] + P2[0]), "k:", lw=1.2,
-                    label="sin²(πz/2L_c) from mode solver")
+                    label="prediction sin²(πz/2L_c)")
             for k in range(1, int(z[-1] / Lc_pred) + 1):
                 ax.axvline(k * Lc_pred * zs, color="0.3", lw=0.8, ls="--")
             ax.text(Lc_pred * zs, 1.02, f" L_c = {Lc_pred:.1f} µm (predicted)", fontsize=8, va="bottom")
         if Lc_fit:
             ax.text(Lc_pred * zs if Lc_pred else Lc_fit * zs, 0.5,
-                    f"  fitted from BPM: {Lc_fit:.1f} µm" + (f"\n  difference {100 * (Lc_fit / Lc_pred - 1):+.3f} %" if Lc_pred else ""),
+                    f"  measured in simulation: {Lc_fit:.1f} µm" + (f"\n  difference {100 * (Lc_fit / Lc_pred - 1):+.3f} %" if Lc_pred else ""),
                     fontsize=8, va="center", bbox=dict(fc="white", ec="0.8", alpha=0.9))
         ax.set_ylim(-0.03, 1.12)
         ax.set_xlim(z[0] * zs, z[-1] * zs)
@@ -254,7 +254,7 @@ def plot_coupler_headline(result, z, P1, P2, Lc_pred, Lc_fit, gap, xlim=(-12, 12
     return fig
 
 
-def plot_supermodes(profile, modes, grid, title="Supermodes of two coupled guides"):
+def plot_supermodes(profile, modes, grid, title="The two shared patterns of a coupled pair (supermodes)"):
     """Even and odd supermodes over the two-guide index profile."""
     with style():
         fig, ax = plt.subplots(figsize=(7, 3.6))
@@ -282,8 +282,8 @@ def plot_supermodes(profile, modes, grid, title="Supermodes of two coupled guide
 def plot_lc_vs_gap(gaps, Lc_pred, Lc_bpm, fit=None, title="Coupling length grows exponentially with the gap"):
     with style():
         fig, ax = plt.subplots(figsize=(6, 4.2))
-        ax.semilogy(gaps, Lc_pred, "-", color="#1f77b4", lw=2, label="mode solver: π/(β_e − β_o)")
-        ax.semilogy(gaps, Lc_bpm, "o", color="#d62728", ms=7, mfc="white", mew=2, label="BPM fit")
+        ax.semilogy(gaps, Lc_pred, "-", color="#1f77b4", lw=2, label="predicted from the modes: π/(β_e − β_o)")
+        ax.semilogy(gaps, Lc_bpm, "o", color="#d62728", ms=7, mfc="white", mew=2, label="measured in the beam simulation")
         if fit is not None:
             a, b, r2 = fit
             gg = np.linspace(min(gaps), max(gaps), 50)
