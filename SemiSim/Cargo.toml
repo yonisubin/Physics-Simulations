@@ -1,0 +1,19 @@
+[workspace]
+resolver = "2"
+members = ["crates/semisim-core", "crates/semisim-wasm", "crates/semisim-py"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+authors = ["Yoni Subin"]
+
+[workspace.dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+faer = { version = "0.24", default-features = false, features = ["std", "sparse-linalg"] }
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1

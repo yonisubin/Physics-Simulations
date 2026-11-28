@@ -1,0 +1,79 @@
+name: SemiSim
+
+on:
+  push:
+    paths: ["SemiSim/**", ".github/workflows/semisim.yml"]
+  pull_request:
+    paths: ["SemiSim/**", ".github/workflows/semisim.yml"]
+
+defaults:
+  run:
+    working-directory: SemiSim
+
+jobs:
+  core:
+    name: Rust core (fmt, clippy, tests, bench gate)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: SemiSim
+      - run: cargo fmt --all -- --check
+      - run: cargo clippy -p semisim-core -p semisim-wasm --all-targets -- -D warnings
+      - run: cargo test -p semisim-core --release
+      - name: Performance gate (NFR-1..3, fails on >20% regression vs bench/baseline.json)
+        run: cargo run --release -p semisim-core --example perf -- --check bench/baseline.json
+
+  validation:
+    name: Physics validation (V-1 … V-13)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: SemiSim
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install maturin pytest numpy matplotlib
+      - run: maturin build --release -m crates/semisim-py/Cargo.toml -o dist && pip install dist/*.whl
+      - run: pytest validation -q
+      - uses: actions/upload-artifact@v4
+        with:
+          name: validation-report
+          path: SemiSim/validation/out
+
+  web:
+    name: Web app (WASM build, typecheck, Playwright smoke tests)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: SemiSim
+      - run: cargo install wasm-pack --locked
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+        working-directory: SemiSim/web
+      - run: npm run wasm
+        working-directory: SemiSim/web
+      - run: npm run build
+        working-directory: SemiSim/web
+      - run: npx playwright install --with-deps chromium
+        working-directory: SemiSim/web
+      - run: npm run test:e2e
+        working-directory: SemiSim/web
+      - uses: actions/upload-pages-artifact@v3
+        if: github.ref == 'refs/heads/main'
+        with:
+          path: SemiSim/web/dist

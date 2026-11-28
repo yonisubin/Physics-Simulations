@@ -1,0 +1,11 @@
+target/
+node_modules/
+web/dist/
+web/src/wasm/pkg/
+*.so
+*.pyd
+__pycache__/
+.pytest_cache/
+.venv/
+web/test-results/
+web/playwright-report/
