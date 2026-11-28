@@ -83,7 +83,7 @@ def animate_propagation(result, path, title: str = "", regions: dict | None = No
         ax_map.set_title(title)
 
         cut_max = I[:, sel].max() * 1.1
-        core_fill = ax_cut.fill_between(x[sel], 0, core[0, sel] * cut_max, color=CORE_COLOR, step="mid")
+        core_fill = ax_cut.fill_between(x[sel], 0, core[0, sel] * cut_max, color=CORE_COLOR, step="mid", lw=0)
         (line,) = ax_cut.plot(x[sel], I[0, sel], color="#d62728", lw=2)
         ax_cut.set_xlim(*xlim)
         ax_cut.set_ylim(0, cut_max)
@@ -111,7 +111,7 @@ def animate_propagation(result, path, title: str = "", regions: dict | None = No
             vline.set_xdata([zc, zc])
             line.set_ydata(I[i, sel])
             core_fill.remove()
-            core_fill = ax_cut.fill_between(x[sel], 0, core[i, sel] * cut_max, color=CORE_COLOR, step="mid", zorder=0)
+            core_fill = ax_cut.fill_between(x[sel], 0, core[i, sel] * cut_max, color=CORE_COLOR, step="mid", zorder=0, lw=0)
             ztxt.set_text(f"z = {z[i] * zs:.3g} {z_unit}")
             if bars is not None:
                 for b, h in zip(bars, P[i]):
@@ -146,7 +146,7 @@ def animate_modes_vs_width(path, n_core=1.46, n_clad=1.45, wavelength=1.55, widt
             d = widths[k]
             well[0].remove()
             n = np.where(np.abs(x) <= d / 2, n_core, n_clad)
-            well[0] = ax.fill_between(x, n_clad - 0.1 * dn, n, color=CORE_COLOR, step="mid", zorder=0)
+            well[0] = ax.fill_between(x, n_clad - 0.1 * dn, n, color=CORE_COLOR, step="mid", zorder=0, lw=0)
             ne = an.slab_te_neff(d, n_core, n_clad, wavelength)
             V = an.v_number_slab(d, n_core, n_clad, wavelength)
             for i, (ln, lv) in enumerate(zip(lines, levels)):
@@ -209,8 +209,10 @@ def animate_supermode_beating(even, odd, Lc: float, path, frames: int = 80, fps:
         if profile_n is not None:
             for a in (a1, a2):
                 t = a.twinx()
-                t.fill_between(x, profile_n.min(), profile_n, color=CORE_COLOR, step="mid")
+                t.fill_between(x, profile_n.min(), profile_n, color=CORE_COLOR, step="mid", lw=0)
+                t.set_ylim(profile_n.min(), profile_n.max())
                 t.set_yticks([])
+                t.spines["right"].set_visible(False)
                 a.set_zorder(t.get_zorder() + 1)
                 a.patch.set_visible(False)
         v = max(np.abs(e).max(), np.abs(o).max())
@@ -225,8 +227,9 @@ def animate_supermode_beating(even, odd, Lc: float, path, frames: int = 80, fps:
         a2.set_ylabel("|even + odd|²")
         a2.set_xlabel("x (µm)")
         a2.set_xlim(x[0] * 0.5, x[-1] * 0.5)
-        ttl = a1.set_title("")
+        ttl = a1.set_title("", fontsize=10)
         fig.tight_layout()
+        fig.subplots_adjust(top=0.92)
 
         def update(k):
             zz = zs[k]

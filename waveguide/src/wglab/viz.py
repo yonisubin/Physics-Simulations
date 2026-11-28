@@ -261,7 +261,7 @@ def plot_supermodes(profile, modes, grid, title="Supermodes of two coupled guide
         x = grid.x
         n = np.real(profile.n(grid, smoothing=False))
         ax2 = ax.twinx()
-        ax2.fill_between(x, n.min(), n, color=CORE_COLOR, step="mid", zorder=0)
+        ax2.fill_between(x, n.min(), n, color=CORE_COLOR, step="mid", zorder=0, lw=0)
         ax2.set_yticks([])
         ax2.spines["right"].set_visible(False)
         ax.set_zorder(ax2.get_zorder() + 1)
@@ -303,7 +303,7 @@ def plot_cut(x, fields: dict, profile_n=None, title="", xlabel="x (µm)", ylabel
         fig, ax = plt.subplots(figsize=(7, 3.6))
         if profile_n is not None:
             ax2 = ax.twinx()
-            ax2.fill_between(x, np.min(profile_n), profile_n, color=CORE_COLOR, step="mid", zorder=0)
+            ax2.fill_between(x, np.min(profile_n), profile_n, color=CORE_COLOR, step="mid", zorder=0, lw=0)
             ax2.set_yticks([])
             ax.set_zorder(ax2.get_zorder() + 1)
             ax.patch.set_visible(False)
