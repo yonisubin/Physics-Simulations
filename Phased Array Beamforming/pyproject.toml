@@ -1,0 +1,54 @@
+[build-system]
+requires = ["hatchling>=1.21"]
+build-backend = "hatchling.build"
+
+[project]
+name = "arraylab"
+version = "1.0.0"
+description = "From-scratch phased-array beamforming and direction-of-arrival estimation on NumPy, validated against closed-form results and the Cramér–Rao bound."
+readme = "README.md"
+license = "MIT"
+authors = [{ name = "Yoni Subin" }]
+requires-python = ">=3.11"
+dependencies = ["numpy>=1.24", "scipy>=1.10"]
+keywords = ["phased array", "beamforming", "DOA", "MUSIC", "ESPRIT", "MVDR", "antenna", "signal processing"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "License :: OSI Approved :: MIT License",
+    "Topic :: Scientific/Engineering :: Physics",
+    "Topic :: Scientific/Engineering :: Information Analysis",
+    "Intended Audience :: Science/Research",
+]
+
+[project.optional-dependencies]
+plot = ["matplotlib>=3.7"]
+ml = ["torch>=2.1"]
+dev = [
+    "pytest>=7",
+    "pytest-cov>=4",
+    "hypothesis>=6",
+    "matplotlib>=3.7",
+    "mkdocs-material>=9",
+    "mkdocstrings[python]>=0.24",
+    "build",
+    "twine",
+]
+
+[project.urls]
+Homepage = "https://github.com/yonisubin/Physics-Simulations/tree/main/Phased%20Array%20Beamforming"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/arraylab"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+markers = ["slow: long Monte Carlo validation runs"]
+filterwarnings = ["ignore:This window is not suitable:UserWarning"]
+
+[tool.coverage.run]
+source = ["arraylab"]
+omit = ["*/arraylab/plotting.py", "*/arraylab/ml/*"]
+
+[tool.coverage.report]
+exclude_lines = ["pragma: no cover", "if TYPE_CHECKING:", "raise NotImplementedError"]
