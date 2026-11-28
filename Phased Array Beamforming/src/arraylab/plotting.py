@@ -59,7 +59,7 @@ def color(name: str, i: int = 0) -> str:
     return ENTITY.get(name, SERIES[i % len(SERIES)])
 
 
-def figure(ncols: int = 1, nrows: int = 1, width: float = 6.4, height: float = 2.8, **kw):  # pragma: no cover
+def figure(ncols: int = 1, nrows: int = 1, width: float = 4.2, height: float = 2.6, **kw):  # pragma: no cover
     style()
     return plt.subplots(nrows, ncols, figsize=(width, height * nrows), **kw)
 

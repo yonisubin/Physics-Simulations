@@ -250,12 +250,14 @@ def cut_metrics(theta: ArrayLike, f: ArrayLike, grating_threshold_db: float = -1
 
 
 def pattern_metrics(arr: Array, w: ArrayLike, theta0: float = 0.0, phi0: float = 0.0,
-                    n_points: int = 7201) -> dict:
+                    n_points: int = 7201, directivity_grid: tuple[int, int] = (361, 720)) -> dict:
     """All FR3 metrics for weights ``w`` in one dictionary.
 
     Peak gain (directivity, dBi), white-noise array gain, HPBW and FNBW (deg),
     peak sidelobe level (dB), taper efficiency, and grating-lobe warnings. The 1D cut
-    is taken in the plane containing the beam (``phi = phi0``), over -90..90 deg.
+    is taken in the plane containing the beam (``phi = phi0``), over -90..90 deg, with
+    ``n_points`` samples. For non-isotropic elements the directivity is integrated on a
+    ``directivity_grid = (n_theta, n_phi)`` grid; use a coarse grid for interactive use.
     """
     w = np.asarray(w, complex)
     th = np.linspace(-90, 90, n_points)
@@ -266,7 +268,8 @@ def pattern_metrics(arr: Array, w: ArrayLike, theta0: float = 0.0, phi0: float =
         iso = isinstance(arr.element, Isotropic)
     except ImportError:  # pragma: no cover
         iso = True
-    D = directivity(arr, w, theta0, phi0) if iso else directivity_numeric(arr, w, theta0, phi0)
+    D = (directivity(arr, w, theta0, phi0) if iso else
+         directivity_numeric(arr, w, theta0, phi0, *directivity_grid))
     gl = grating_lobes(arr, theta0, phi0)
     return {
         "directivity": D,
