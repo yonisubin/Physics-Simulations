@@ -121,17 +121,26 @@ def mmi_study(width: float = 20.0, h: float = 0.05, dz: float = 0.5, wavelength:
 
 def y_branch_study(half_angle: float, h: float = 0.05, dz: float = 0.5, separation: float = 20.0,
                    wavelength: float = WAVELENGTH, sample_every: int = 10) -> dict:
-    """Excess loss of a Y-branch from overlaps with the two output arm modes."""
-    yb = y_branch(half_angle, separation, input_length=100.0, output_length=300.0)
+    """Excess loss of a Y-branch with straight diverging arms.
+
+    The loss is measured while the arms are still diverging (where their
+    centres are ``separation`` apart), by overlap with the arm modes *tilted*
+    by ±half_angle. Ending the arms with an abrupt turn to parallel would add a
+    second scatterer whose radiation interferes with that from the split point,
+    making the result depend on where the turn is placed.
+    """
+    yb = y_branch(half_angle, separation, input_length=100.0, output_length=0.0)
     window = separation / 2 + 30
     g = Grid1D.from_spacing(-window, window, h)
     inp = _mode(S1, g, wavelength)
     res = propagate(yb, g, wavelength, inp.field, yb.total_length, dz, sample_every=sample_every)
     c = separation / 2
-    o1 = _mode(Slab(4.0, N_CORE, N_CLAD, -c), g, wavelength)
-    o2 = _mode(Slab(4.0, N_CORE, N_CLAD, +c), g, wavelength)
-    e1 = an.coupled_power(res.final, o1, g.dx) / res.power[0]
-    e2 = an.coupled_power(res.final, o2, g.dx) / res.power[0]
+    kx = 2 * np.pi / wavelength * inp.neff * np.sin(np.radians(half_angle))
+    etas = []
+    for sgn in (-1, 1):
+        psi = np.interp(g.x - sgn * c, g.x, inp.field) * np.exp(1j * sgn * kx * g.x)
+        etas.append(an.coupled_power(res.final, psi, g.dx) / res.power[0])
+    e1, e2 = etas
     return {"half_angle": half_angle, "profile": yb, "result": res, "eta": (e1, e2),
             "excess_loss_db": an.excess_loss_db([e1, e2]), "imbalance_db": an.imbalance_db(e1, e2)}
 
