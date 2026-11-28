@@ -55,7 +55,7 @@ def patterns() -> None:
     n, d = 16, 0.5
     arr = al.ULA(n, d)
     th = np.linspace(-90, 90, 36001)
-    fig, (a1, a2) = figure(2, 1, height=2.6, sharex=True)
+    fig, (a1, a2) = figure(1, 2, width=6.4, height=2.4, sharex=True)
     worst = 0.0
     for i, t0 in enumerate([0.0, 20.0, 45.0, 60.0]):
         sim = to_db(arr.pattern(bf.delay_and_sum(arr, t0), th), normalize=False)
@@ -72,11 +72,11 @@ def patterns() -> None:
                     ms=3, label="closed form" if t0 == 0 else None)
         a2.semilogy(th[mask], np.maximum(err[mask], 1e-16), ls="none", marker=".", ms=1,
                     color=color("", i), label=f"$\\theta_0$={t0:g}°")
-    a1.set_ylim(-50, 2); a1.set_ylabel("|AF| (dB)"); a1.legend(ncol=3, loc="lower center")
+    a1.set_ylim(-50, 2); a1.set_ylabel("|AF| (dB)"); a1.legend(loc="center left", bbox_to_anchor=(1.0, 0.5))
     a1.set_title("ULA array factor vs closed form (N = 16, d = λ/2)")
     a2.axhline(0.01, color=REFERENCE, lw=1, ls="--"); a2.text(-88, 0.012, "0.01 dB spec", fontsize=8)
     a2.set_ylim(1e-16, 1); a2.set_ylabel("|error| (dB)"); a2.set_xlabel("θ (deg)")
-    a2.legend(ncol=4, loc="center right", markerscale=6)
+    a2.legend(loc="center left", bbox_to_anchor=(1.0, 0.5), markerscale=6)
     save(fig, FIG / "af_validation.pdf")
     RESULTS["af_max_error_db"] = worst
     macro("AFMaxErr", worst, "{:.1e}")
@@ -133,7 +133,7 @@ def patterns() -> None:
         ax.annotate("grating lobe", (g, -3), xytext=(6, 0), textcoords="offset points", fontsize=8)
     ax.set_ylim(-50, 2); ax.set_xlabel("θ (deg)"); ax.set_ylabel("Normalized (dB)")
     ax.set_title(f"Grating lobe enters visible space at θ0 = {pred:.1f}° (d = 0.7λ)")
-    ax.legend(loc="lower right")
+    ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.25), ncol=2)
     save(fig, FIG / "grating_lobes.pdf")
 
 
@@ -164,7 +164,7 @@ def tapers() -> None:
     arr = al.ULA(N, 0.5)
     th = np.linspace(-90, 90, 7201)
     rows = []
-    fig, ax = figure(height=3.0)
+    fig, ax = figure(width=6.4, height=3.0)
     names = [("uniform", {}), ("hamming", {}), ("hann", {}), ("taylor", {"nbar": 5, "sll_db": -35}),
              ("chebyshev", {"sll_db": -35})]
     D0 = None
@@ -180,7 +180,7 @@ def tapers() -> None:
                 label=f"{name} ({m['psll_db']:.1f} dB, {m['hpbw_deg']:.2f}°)")
     ax.set_xlim(0, 90); ax.set_ylim(-80, 2); ax.set_xlabel("θ (deg)"); ax.set_ylabel("Normalized (dB)")
     ax.set_title("Tapers trade sidelobe level for beamwidth (N = 32, λ/2)")
-    ax.legend(title="taper (PSLL, HPBW)", loc="upper right")
+    ax.legend(title="taper (PSLL, HPBW)", loc="center left", bbox_to_anchor=(1.0, 0.5))
     save(fig, FIG / "tapers.pdf")
     RESULTS["taper_table"] = rows
     lines = [r"\begin{tabular}{lrrrr}\toprule",
@@ -205,8 +205,8 @@ def elements_nulls_2d() -> None:
         a = al.ULA(8, 0.5, element=e)
         ax.plot(th, to_db(a.pattern(w, th)), color=SERIES[i], label=nm)
     ax.set_ylim(-50, 2); ax.set_xlabel("θ (deg)"); ax.set_ylabel("Normalized (dB)")
-    ax.set_title("Pattern multiplication: element pattern × array factor (θ0 = 30°)")
-    ax.legend(loc="lower center", ncol=3)
+    ax.set_title("Pattern multiplication (θ0 = 30°)")
+    ax.legend(loc="lower center", fontsize=7)
     save(fig, FIG / "elements.pdf")
 
     arr = al.ULA(16, 0.5)
@@ -215,14 +215,14 @@ def elements_nulls_2d() -> None:
     w = bf.null_steer(arr, w0, jam, theta0=10)
     depth = float(to_db(arr.array_factor(w, np.array(jam)), normalize=False).max())
     RESULTS["null_depth_db"] = depth
-    macro("NullDepth", depth, "{:.0f}")
+    macro("NullDepth", r"$<-250$" if depth < -250 else f"{depth:.0f}")
     fig, ax = figure(height=2.6)
     ax.plot(th, to_db(arr.pattern(w0, th)), color=MUTED, lw=1, label="Taylor −30 dB, θ0 = 10°")
     ax.plot(th, to_db(arr.pattern(w, th), floor_db=-120), color=SERIES[0], label="after null steering")
     for j in jam:
         ax.axvline(j, color=REFERENCE, ls=":", lw=1)
     ax.set_ylim(-100, 2); ax.set_xlabel("θ (deg)"); ax.set_ylabel("Normalized (dB)")
-    ax.set_title("Null steering by projection onto the interference complement")
+    ax.set_title("Projection null steering")
     ax.legend(loc="lower left")
     save(fig, FIG / "null_steering.pdf")
 
@@ -253,7 +253,7 @@ def adaptive(trials: int) -> None:
         ax.axvline(j, color=REFERENCE, ls=":", lw=1)
         ax.annotate("jammer", (j, -5), xytext=(4, 0), textcoords="offset points", fontsize=8)
     ax.set_ylim(-80, 2); ax.set_xlabel("θ (deg)"); ax.set_ylabel("Normalized (dB)")
-    ax.set_title("MVDR places nulls on two 30 dB jammers automatically")
+    ax.set_title("MVDR nulls two 30 dB jammers")
     ax.legend(loc="lower left")
     save(fig, FIG / "mvdr_pattern.pdf")
     RESULTS["mvdr_null_depth_db"] = float(to_db(arr.array_factor(w, np.array(jams)), normalize=False).max())
@@ -274,6 +274,9 @@ def adaptive(trials: int) -> None:
                 label="RMB: (L+2−N)/(L+1)")
     ax.axvline(32, color=MUTED, lw=1, ls=":"); ax.annotate("L = 2N", (32, -12), xytext=(4, 0),
                                                            textcoords="offset points", fontsize=8)
+    from matplotlib.ticker import NullFormatter, ScalarFormatter
+    ax.set_xticks([16, 32, 64, 128, 320]); ax.xaxis.set_major_formatter(ScalarFormatter())
+    ax.xaxis.set_minor_formatter(NullFormatter())
     ax.set_xlabel("training snapshots L"); ax.set_ylabel("SINR loss vs optimum (dB)")
     ax.set_title("Sample-matrix-inversion loss (N = 16)"); ax.legend(loc="lower right")
     save(fig, FIG / "rmb.pdf")
@@ -288,13 +291,14 @@ def adaptive(trials: int) -> None:
     fig, ax = figure(height=2.6)
     ax.semilogx(np.array(loads[1:]), dirty[1:], marker="s", color=SERIES[1],
                 label="target in training data, loaded")
-    ax.axhline(dirty[0], color=SERIES[1], ls=":", lw=1.2); ax.annotate("no loading", (1, dirty[0]),
-                                                                       xytext=(0, 4), textcoords="offset points", fontsize=8)
-    ax.axhline(clean, color=SERIES[0], ls="--", lw=1.2); ax.annotate("target-free training", (1, clean),
-                                                                    xytext=(0, 4), textcoords="offset points", fontsize=8)
+    ax.axhline(dirty[0], color=SERIES[1], ls=":", lw=1.2)
+    ax.annotate("no loading", (300, dirty[0]), xytext=(0, 4), textcoords="offset points", fontsize=8, ha="right")
+    ax.axhline(clean, color=SERIES[0], ls="--", lw=1.2)
+    ax.annotate("target-free training", (300, clean), xytext=(0, -10), textcoords="offset points", fontsize=8, ha="right")
+    ax.set_ylim(min(dirty) - 2, 1)
     ax.set_xlabel("diagonal loading δ / σ²"); ax.set_ylabel("SINR loss (dB)")
-    ax.set_title("Signal cancellation (SNR 10 dB, L = 64) and the loading fix")
-    ax.legend(loc="lower right")
+    ax.set_title("Signal cancellation (SNR 10 dB, L = 64)")
+    ax.legend(loc="center right")
     save(fig, FIG / "cancellation.pdf")
 
 
@@ -314,7 +318,7 @@ def doa_figs(trials: int) -> None:
         ax.axvline(t, color=REFERENCE, ls=":", lw=1)
     ax.set_xlim(-40, 40); ax.set_ylim(-40, 2)
     ax.set_xlabel("θ (deg)"); ax.set_ylabel("Normalized spectrum (dB)")
-    ax.set_title("Two sources 6° apart (beamwidth ≈ 10°): only the subspace methods resolve them")
+    ax.set_title("Two sources 6° apart (beamwidth ≈ 10°)")
     ax.legend(loc="lower center", ncol=3)
     save(fig, FIG / "doa_spectra.pdf")
 
@@ -333,7 +337,7 @@ def doa_figs(trials: int) -> None:
     est["ESPRIT (shift 1)"] = lambda X, a, k: doa.esprit(X, a, k, shift=1)
     r = mc.sweep(arr, "snr_db", snrs, doas=truth, L=200, estimators=est, trials=trials, rng=11)
     RESULTS["rmse_vs_snr"] = r.as_dict()
-    fig, ax = figure(height=3.2)
+    fig, ax = figure(width=6.4, height=3.2)
     for i, nm in enumerate(est):
         ax.semilogy(snrs, r.rmse_mean(nm), marker=MARKERS[i], color=color(nm, i), label=nm, lw=1.3)
     ax.semilogy(snrs, r.crb_mean("sto"), color=MUTED, ls="--", label="stochastic CRB")
@@ -361,7 +365,7 @@ def doa_figs(trials: int) -> None:
     macro("ExcessESPRITone", next(x for x in rows if x["estimator"] == "ESPRIT (shift 1)")["excess_at_20db"])
     macro("MCtrials", trials, "{:d}")
     ax.axvline(thr["MUSIC"], color=MUTED, ls=":", lw=1)
-    ax.annotate(f"MUSIC threshold {thr['MUSIC']:g} dB", (thr["MUSIC"], 3), xytext=(4, 0),
+    ax.annotate(f"MUSIC threshold {thr['MUSIC']:g} dB", (thr["MUSIC"], 0.006), xytext=(4, 0),
                 textcoords="offset points", fontsize=8)
     ax.set_xlabel("SNR per element (dB)"); ax.set_ylabel("RMSE (deg)")
     ax.set_title("DOA RMSE vs SNR (N = 10, L = 200, sources at −10° and 12°)")
@@ -438,8 +442,8 @@ def doa_figs(trials: int) -> None:
     for t in truth:
         ax.axvline(t, color=REFERENCE, ls=":", lw=1)
     ax.set_xlim(-60, 60); ax.set_ylim(-40, 2); ax.set_xlabel("θ (deg)"); ax.set_ylabel("Normalized (dB)")
-    ax.set_title("Coherent sources (multipath): smoothing restores the signal subspace")
-    ax.legend(loc="lower center", fontsize=7)
+    ax.set_title("Coherent sources: smoothing restores the subspace")
+    ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.25), fontsize=7)
     save(fig, FIG / "coherent.pdf")
     RESULTS["coherent_bias_plain_deg"] = float(np.max(np.abs(doa.music(Xc, arr, 2) - truth)))
     RESULTS["coherent_bias_fb_deg"] = float(np.max(np.abs(doa.music(Xc, arr, 2, smoothing="fb") - truth)))
@@ -630,7 +634,7 @@ def wideband_fig() -> None:
 def gate_table() -> None:
     lines = [r"\begin{tabular}{p{4.3cm}p{3.2cm}p{2.8cm}p{3.4cm}c}\toprule",
              r"Test & Reference & Threshold & Measured & Pass\\\midrule"]
-    esc = lambda s: (s.replace("%", r"\%").replace("λ", r"$\lambda$").replace("θ0", r"$\theta_0$")
+    esc = lambda s: (s.replace("{", r"\{").replace("}", r"\}").replace("%", r"\%").replace("λ", r"$\lambda$").replace("θ0", r"$\theta_0$")
                      .replace("θ", r"$\theta$").replace("∈", r"$\in$").replace("≥", r"$\geq$")
                      .replace("±", r"$\pm$").replace("−", "-").replace("°", r"$^\circ$")
                      .replace("n̄", r"$\bar n$").replace("≈", r"$\approx$").replace("~", r"$\sim$")

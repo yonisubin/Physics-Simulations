@@ -10,7 +10,7 @@ Reed–Mallett–Brennan law and the Cramér–Rao bound.
 |---|---|
 | Library (`arraylab`) | [`src/arraylab/`](src/arraylab), API docs in [`docs/`](docs) (MkDocs) |
 | Web app (Pyodide, runs in the browser) | [`web/`](web), deployed with GitHub Pages |
-| Technical report (11 pages) | [`report/arraylab_report.pdf`](report/arraylab_report.pdf) |
+| Technical report (12 pages) | [`report/arraylab_report.pdf`](report/arraylab_report.pdf) |
 | Demo video script | [`docs/demo_script.md`](docs/demo_script.md) |
 
 ## What's inside
@@ -22,6 +22,7 @@ Reed–Mallett–Brennan law and the Cramér–Rao bound.
 - **DOA:** Bartlett, Capon, MUSIC, Root-MUSIC, TLS-ESPRIT (ULA and 2D URA), MDL/AIC, forward and forward–backward spatial smoothing, deterministic and stochastic CRB, and a seeded Monte Carlo engine.
 - **Impairments:** gain/phase errors with calibration, failed elements, b-bit phase quantization with dithering, mutual coupling, and position errors.
 - **Wideband (stretch goal):** phase-shifter beam squint vs true-time delay.
+- **Learned DOA (stretch goal):** a small CNN on covariance images, compared with MUSIC and the CRB (`validation/ml_study.py`, needs `pip install ".[ml]"`). It matches MUSIC at low SNR but floors at ~0.05° where MUSIC reaches the CRB.
 
 ## Quick start
 
