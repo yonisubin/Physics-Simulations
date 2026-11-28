@@ -17,3 +17,6 @@ report/*.bbl
 report/*.blg
 validation/cache/
 *.pt
+report/*.fdb_latexmk
+report/*.fls
+report/*.synctex.gz
