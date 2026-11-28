@@ -4,9 +4,9 @@ r"""Narrowband far-field signal model and sample covariance.
     \mathbf{x}(t) = \mathbf{A}\mathbf{s}(t) + \mathbf{n}(t),\qquad
     \hat{\mathbf{R}} = \frac1L\sum_{t=1}^{L}\mathbf{x}(t)\mathbf{x}^H(t)
 
-Sources are circular complex Gaussian with unit power (``SNR`` is per source, per
-element); noise is spatially white complex Gaussian with power
-:math:`\sigma^2 = 10^{-\mathrm{SNR}/10}`. The true array response can be distorted
+Noise is spatially white circular complex Gaussian with unit power
+(:math:`\sigma^2 = 1`); each source is circular complex Gaussian with power
+:math:`10^{\mathrm{SNR}/10}`, so ``SNR`` is per source, per element. The true array response can be distorted
 by per-element complex gains :math:`\mathbf{g}` and a mutual-coupling matrix
 :math:`\mathbf{C}`: :math:`\mathbf{A}_{\text{true}} = \mathbf{C}\,\mathrm{diag}(\mathbf{g})\,\mathbf{A}`.
 """

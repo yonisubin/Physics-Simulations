@@ -146,7 +146,9 @@ def sinr_vs_snapshots(arr: Array, target_theta: float, jammer_thetas: Sequence[f
             vals[t] = sinr(w, a_s, s2, R_in)
         loss[i] = 10 * np.log10(np.mean(vals) / opt)
         msinr[i] = 10 * np.log10(np.mean(vals))
-    theory = np.array([10 * np.log10(rmb_expected_loss(arr.n, int(L))) if L >= arr.n else np.nan
-                       for L in Ls_arr])
+    # RMB applies only to target-free training without loading
+    rmb_ok = not include_target and loading == 0
+    theory = np.array([10 * np.log10(rmb_expected_loss(arr.n, int(L))) if (L >= arr.n and rmb_ok)
+                       else np.nan for L in Ls_arr])
     return SinrStudy(L=Ls_arr, mean_loss_db=loss, theory_loss_db=theory, mean_sinr_db=msinr,
                      optimum_sinr_db=float(10 * np.log10(opt)))

@@ -146,15 +146,19 @@ def grating_lobes(arr: Array, theta0: float = 0.0, phi0: float = 0.0) -> list[tu
     Aperiodic geometries (UCA, arbitrary) have no exact grating lobes: returns ``[]``.
     """
     if isinstance(arr, ULA):
-        return [(abs(t), 0.0 if t >= 0 else 180.0)
-                for t in grating_lobe_angles(arr.d_wl, theta0 if phi0 in (0, 0.0) else -theta0)]
+        # the ULA (along x) only sees u = sin(theta) cos(phi); lobes are cones about x
+        s0 = np.sin(np.deg2rad(theta0)) * np.cos(np.deg2rad(phi0))
+        t0 = float(np.rad2deg(np.arcsin(np.clip(s0, -1, 1))))
+        return [(abs(t), 0.0 if t >= 0 else 180.0) for t in grating_lobe_angles(arr.d_wl, t0)]
     if isinstance(arr, URA):
         u0 = np.sin(np.deg2rad(theta0)) * np.cos(np.deg2rad(phi0))
         v0 = np.sin(np.deg2rad(theta0)) * np.sin(np.deg2rad(phi0))
         ax, ay = arr.wavelength / arr.dx, arr.wavelength / arr.dy
         out = []
-        for p in range(-3, 4):
-            for q in range(-3, 4):
+        pmax = int(np.ceil(2 / ax)) + 1 if arr.nx > 1 else 0
+        qmax = int(np.ceil(2 / ay)) + 1 if arr.ny > 1 else 0
+        for p in range(-pmax, pmax + 1):
+            for q in range(-qmax, qmax + 1):
                 if p == 0 and q == 0:
                     continue
                 u, v = u0 + p * ax, v0 + q * ay
@@ -198,9 +202,14 @@ def cut_metrics(theta: ArrayLike, f: ArrayLike, grating_threshold_db: float = -1
     * FNBW: distance between the first local minima on each side of the peak.
     * PSLL: highest level outside the first nulls. A secondary lobe within
       ``grating_threshold_db`` of the peak flags a grating lobe.
+
+    If the beam runs off the edge of the cut (e.g. near endfire), the width is one-sided;
+    ``extra["hpbw_truncated"]`` / ``extra["fnbw_truncated"]`` flag this.
     """
     th = np.asarray(theta, float)
     p = np.abs(np.asarray(f)) ** 2
+    if not np.any(p > 0):
+        raise ValueError("pattern is identically zero")
     p = p / p.max()
     i0 = int(np.argmax(p))
     half = 0.5
@@ -213,6 +222,7 @@ def cut_metrics(theta: ArrayLike, f: ArrayLike, grating_threshold_db: float = -1
         ir += 1
     left = _crossing(th, p, il, il + 1, half) if p[il] < half else th[0]
     right = _crossing(th, p, ir - 1, ir, half) if p[ir] < half else th[-1]
+    hpbw_trunc = bool(p[il] >= half or p[ir] >= half)
     # first nulls: walk downhill
     nl = i0
     while nl > 0 and p[nl - 1] <= p[nl]:
@@ -220,22 +230,23 @@ def cut_metrics(theta: ArrayLike, f: ArrayLike, grating_threshold_db: float = -1
     nr = i0
     while nr < p.size - 1 and p[nr + 1] <= p[nr]:
         nr += 1
-    # refine null positions with parabolic interpolation of |F| (not power) when interior
+    # refine null positions: near a null |F| ~ s|x - x0| (V shape), so from the three samples
+    # a(-h), a(0), a(h):  x0 = h (a(-h) - a(h)) / (a(-h) + a(h))  (unbiased, unlike a parabola)
     def refine(i: int) -> float:
         if 0 < i < p.size - 1:
             a = np.sqrt(p[i - 1 : i + 2])
-            # |F| has a V-shaped minimum; fit lines through neighbours
-            den = a[0] - 2 * a[1] + a[2]
-            if den > 0:
-                off = 0.5 * (a[0] - a[2]) / den
-                return float(th[i] + np.clip(off, -1, 1) * (th[i + 1] - th[i]))
+            if a[0] + a[2] > 0:
+                off = (a[0] - a[2]) / (a[0] + a[2])
+                return float(th[i] + np.clip(off, -0.5, 0.5) * (th[i + 1] - th[i]))
         return float(th[i])
     tl, tr = refine(nl), refine(nr)
     side = np.concatenate([p[:nl], p[nr + 1 :]])
     psll = float(10 * np.log10(side.max())) if side.size and side.max() > 0 else -np.inf
     return CutMetrics(peak_angle=float(th[i0]), hpbw=float(right - left), fnbw=tr - tl,
                       psll_db=psll, null_left=tl, null_right=tr,
-                      grating_lobe=bool(psll > grating_threshold_db))
+                      grating_lobe=bool(psll > grating_threshold_db),
+                      extra={"hpbw_truncated": hpbw_trunc,
+                             "fnbw_truncated": bool(nl == 0 or nr == p.size - 1)})
 
 
 def pattern_metrics(arr: Array, w: ArrayLike, theta0: float = 0.0, phi0: float = 0.0,

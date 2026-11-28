@@ -1,6 +1,9 @@
 r"""Amplitude tapers (apodization windows) for sidelobe control (FR3).
 
-All tapers are real, symmetric, and normalized to a peak of 1. Element n has
+All tapers are real and symmetric, normalized to a peak of 1 (Taylor: normalized to
+the continuous aperture's centre value :math:`w(0)=1`, which for even N is not a sample,
+so the largest weight is slightly below 1). Quoted sidelobe levels (e.g. Hamming ~ -43 dB)
+are large-N values; short arrays deviate by a few dB because of discretization. Element n has
 centered coordinate :math:`m_n = n - \tfrac{N-1}{2}`.
 
 The trade-off they make is the Fourier uncertainty principle: a smoother aperture
@@ -30,7 +33,7 @@ def uniform(n: int) -> NDArray[np.float64]:
 
 
 def hamming(n: int) -> NDArray[np.float64]:
-    r"""Hamming taper, :math:`w_n = 0.54 - 0.46\cos\!\left(\frac{2\pi n}{N-1}\right)` (~ -43 dB sidelobes)."""
+    r"""Hamming taper, :math:`w_n = 0.54 - 0.46\cos\!\left(\frac{2\pi n}{N-1}\right)` (~ -43 dB sidelobes for large N)."""
     _check(n)
     if n == 1:
         return np.ones(1)

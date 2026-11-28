@@ -49,6 +49,9 @@ def run_trials(arr: Array, doas: ArrayLike, snr_db: float, L: int,
                rng: int | np.random.Generator | None = 0, **sim_kw) -> dict[str, NDArray]:
     """Signed errors ``(trials, K)`` in degrees for each estimator at one operating point."""
     rng = as_rng(rng)
+    # misses draw from an independent stream so one estimator's failures never change the
+    # data the others see
+    miss_rng = np.random.default_rng(rng.integers(2**63))
     truth = np.sort(np.atleast_1d(np.asarray(doas, float)))
     K = truth.size
     out = {name: np.empty((trials, K)) for name in estimators}
@@ -61,7 +64,7 @@ def run_trials(arr: Array, doas: ArrayLike, snr_db: float, L: int,
                 est = np.concatenate([est, np.full(K - est.size, np.nan)])
             miss = np.isnan(est)
             if miss.any():
-                est[miss] = rng.uniform(-90, 90, miss.sum())
+                est[miss] = miss_rng.uniform(-90, 90, miss.sum())
                 est = np.sort(est)
             out[name][t] = est - truth
     return out
@@ -105,6 +108,7 @@ def sweep(arr: Array, param: str, values: Sequence[float], doas: ArrayLike = (-1
     """RMSE versus ``param`` in ``{"snr_db", "L", "separation"}``.
 
     For ``"separation"``, two sources at ``center -+ sep/2`` are used and ``doas`` is ignored.
+    The CRBs assume uncorrelated sources (they ignore ``coherent``/``correlation`` in ``sim_kw``).
     """
     if param not in ("snr_db", "L", "separation"):
         raise ValueError("param must be 'snr_db', 'L' or 'separation'")
@@ -138,7 +142,7 @@ def sweep(arr: Array, param: str, values: Sequence[float], doas: ArrayLike = (-1
 
 
 def rmse_db_over_crb(rmse: ArrayLike, crb: ArrayLike) -> NDArray[np.float64]:
-    r"""Excess error in dB, :math:`10\log_{10}(\mathrm{MSE}/\mathrm{CRB}) = 20\log_{10}(\mathrm{RMSE}/\sqrt{\mathrm{CRB}})`."""
+    r"""Excess error in dB; ``crb`` is the RMSE bound in degrees (square root of the CRB), :math:`10\log_{10}(\mathrm{MSE}/\mathrm{CRB}) = 20\log_{10}(\mathrm{RMSE}/\sqrt{\mathrm{CRB}})`."""
     return 20 * np.log10(np.asarray(rmse, float) / np.asarray(crb, float))
 
 
@@ -148,6 +152,8 @@ def threshold_snr(snrs: ArrayLike, rmse: ArrayLike, crb: ArrayLike, tol_db: floa
     Returns NaN if the estimator never reaches the bound in the swept range.
     """
     s = np.asarray(snrs, float)
+    if np.any(np.diff(s) <= 0):
+        raise ValueError("snrs must be strictly increasing")
     ok = rmse_db_over_crb(rmse, crb) <= tol_db
     if ok.ndim > 1:
         ok = ok.all(axis=1)

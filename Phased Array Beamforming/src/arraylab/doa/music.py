@@ -42,7 +42,12 @@ def prepare(x: ArrayLike | None, arr: Array, k: int | None, R: ArrayLike | None,
     if k is None:
         if x is None:
             raise ValueError("k=None needs data x for MDL order estimation")
-        k = mdl(Rh, np.asarray(x).shape[1])
+        L = np.asarray(x).shape[1]
+        if smoothing is not None and isinstance(arr, ULA):
+            # coherent sources collapse the unsmoothed covariance; count on a smoothed one
+            k = mdl(spatial_smoothing(Rh, arr.n // 2 + 1, forward_backward=True), L)
+        else:
+            k = mdl(Rh, L)
     if smoothing is not None:
         if smoothing not in ("forward", "fb"):
             raise ValueError("smoothing must be 'forward' or 'fb'")
@@ -109,11 +114,18 @@ def root_music(x: ArrayLike | None, arr: ULA, k: int | None = None, R: ArrayLike
     # coefficients ordered from l = -(n-1) .. (n-1), i.e. highest power of z first
     coeffs = np.array([np.trace(C, offset=-l) for l in range(-(n - 1), n)])
     roots = np.roots(coeffs)
-    inside = roots[np.abs(roots) <= 1.0 + 1e-12]
-    order = np.argsort(np.abs(np.abs(inside) - 1.0))
-    z = inside[order][:k]
+    # Roots come in conjugate-reciprocal pairs (z, 1/z*); a true source gives a pair on the
+    # unit circle that numerically splits to |z| = 1 +- eps. Rank all roots by distance to the
+    # circle and keep k with distinct angles so one source is never picked twice.
+    order = np.argsort(np.abs(np.abs(roots) - 1.0))
+    z: list[complex] = []
+    for r in roots[order]:
+        if all(abs(np.angle(r / q)) > 1e-6 for q in z):
+            z.append(r)
+        if len(z) == k:
+            break
     kd = a_eff.k * a_eff.d
-    s = np.angle(z) / kd
+    s = np.angle(np.array(z)) / kd
     est = np.rad2deg(np.arcsin(np.clip(s, -1, 1)))
     return pad_estimates(est, k)
 
@@ -129,7 +141,7 @@ def music_2d(x: ArrayLike | None, arr: Array, k: int | None = None,
     En = noise_subspace(Rh, k)
     T, P = np.meshgrid(np.asarray(theta, float), np.asarray(phi, float), indexing="ij")
     spec = music_spectrum(Rh, arr, k, T, P, En=En)
-    loc = (spec == maximum_filter(spec, size=3, mode="wrap")) & (spec > np.median(spec))
+    loc = (spec == maximum_filter(spec, size=3, mode=("nearest", "wrap"))) & (spec > np.median(spec))
     ii, jj = np.nonzero(loc)
     vals = spec[ii, jj]
     pts = np.column_stack([T[ii, jj], P[ii, jj]])

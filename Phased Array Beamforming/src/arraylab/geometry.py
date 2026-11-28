@@ -38,7 +38,9 @@ __all__ = ["direction", "Array", "ULA", "URA", "UCA", "from_csv"]
 
 
 def direction(theta: ArrayLike, phi: ArrayLike = 0.0) -> NDArray[np.float64]:
-    r"""Unit propagation-direction vectors for angles in degrees.
+    r"""Unit direction vectors pointing from the array toward (θ, φ), angles in degrees.
+
+    A plane wave arriving from that direction propagates along :math:`-\mathbf{u}`.
 
     .. math:: \mathbf{u} = (\sin\theta\cos\phi, \sin\theta\sin\phi, \cos\theta)
 
