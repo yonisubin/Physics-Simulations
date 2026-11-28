@@ -22,25 +22,79 @@ use crate::recomb::{self, Rate};
 pub const NV: usize = 3;
 
 /// Solution state (normalized).
+///
+/// Quasi-Fermi potentials are stored as `reference + increment`
+/// (`φ_n = rn + phin`). Newton only updates the increments, and edge
+/// differences are formed as `(rn_b − rn_a) + (phin_b − phin_a)`, so the
+/// tiny majority-carrier quasi-Fermi drops in neutral regions (~10⁻¹⁰ kT/q)
+/// are resolved far below the ulp of φ itself. Without this, the residual
+/// floor `G·ulp(φ)` (G = majority conductance) limits current conservation
+/// at low current densities.
 #[derive(Clone, Debug, Default)]
 pub struct State {
     pub psi: Vec<f64>,
     pub phin: Vec<f64>,
     pub phip: Vec<f64>,
+    pub rn: Vec<f64>,
+    pub rp: Vec<f64>,
 }
 
 impl State {
+    pub fn zeros(n: usize) -> Self {
+        State {
+            psi: vec![0.0; n],
+            phin: vec![0.0; n],
+            phip: vec![0.0; n],
+            rn: vec![0.0; n],
+            rp: vec![0.0; n],
+        }
+    }
     pub fn n(&self, ph: &Physics, k: usize) -> (f64, f64) {
-        ph.stats.electron(self.psi[k] - self.phin[k])
+        ph.stats.electron((self.psi[k] - self.rn[k]) - self.phin[k])
     }
     pub fn p(&self, ph: &Physics, k: usize) -> (f64, f64) {
-        ph.stats.hole(self.phip[k] - self.psi[k])
+        ph.stats.hole((self.rp[k] - self.psi[k]) + self.phip[k])
+    }
+    /// Absolute φ_n at node k.
+    #[inline]
+    pub fn phin_abs(&self, k: usize) -> f64 {
+        self.rn[k] + self.phin[k]
+    }
+    #[inline]
+    pub fn phip_abs(&self, k: usize) -> f64 {
+        self.rp[k] + self.phip[k]
+    }
+    /// φ_n,b − φ_n,a without cancellation.
+    #[inline]
+    pub fn dphin(&self, a: usize, b: usize) -> f64 {
+        (self.rn[b] - self.rn[a]) + (self.phin[b] - self.phin[a])
+    }
+    #[inline]
+    pub fn dphip(&self, a: usize, b: usize) -> f64 {
+        (self.rp[b] - self.rp[a]) + (self.phip[b] - self.phip[a])
+    }
+    pub fn set_phin(&mut self, k: usize, v: f64) {
+        self.rn[k] = v;
+        self.phin[k] = 0.0;
+    }
+    pub fn set_phip(&mut self, k: usize, v: f64) {
+        self.rp[k] = v;
+        self.phip[k] = 0.0;
+    }
+    /// Move the accumulated increments into the references.
+    pub fn fold(&mut self) {
+        for k in 0..self.psi.len() {
+            self.rn[k] += self.phin[k];
+            self.phin[k] = 0.0;
+            self.rp[k] += self.phip[k];
+            self.phip[k] = 0.0;
+        }
     }
     pub fn get(&self, i: usize) -> f64 {
         match i % NV {
             0 => self.psi[i / NV],
-            1 => self.phin[i / NV],
-            _ => self.phip[i / NV],
+            1 => self.phin_abs(i / NV),
+            _ => self.phip_abs(i / NV),
         }
     }
     pub fn add(&mut self, i: usize, d: f64) {
@@ -165,8 +219,14 @@ fn fluxes_with(
     let (a, b) = (e.a, e.b);
     let [na, nb] = n;
     let [pa, pb] = p;
-    let mut fe = sg::electron(e.si_coef, st.psi[a], st.psi[b], na.0, nb.0, na.1, nb.1);
-    let mut fh = sg::hole(e.si_coef, st.psi[a], st.psi[b], pa.0, pb.0, pa.1, pb.1);
+    // The quasi-Fermi form is exact for Boltzmann statistics (ph.boltzmann).
+    let (dfn, dfp) = if ph.boltzmann {
+        (Some(st.dphin(a, b)), Some(st.dphip(a, b)))
+    } else {
+        (None, None)
+    };
+    let mut fe = sg::electron(e.si_coef, st.psi[a], st.psi[b], na.0, nb.0, na.1, nb.1, dfn);
+    let mut fh = sg::hole(e.si_coef, st.psi[a], st.psi[b], pa.0, pb.0, pa.1, pb.1, dfp);
     let (mun0, mup0) = (ph.mu_n_edge[e_idx], ph.mu_p_edge[e_idx]);
     match ph.vsat {
         None => {
@@ -174,11 +234,10 @@ fn fluxes_with(
             fh = fh.scale(mup0);
         }
         Some([(kn, bn), (kp, bp)]) => {
-            for (f, phi, mu0, k, beta) in [
-                (&mut fe, &st.phin, mun0, kn, bn),
-                (&mut fh, &st.phip, mup0, kp, bp),
+            for (f, dphi, mu0, k, beta) in [
+                (&mut fe, st.dphin(a, b), mun0, kn, bn),
+                (&mut fh, st.dphip(a, b), mup0, kp, bp),
             ] {
-                let dphi = phi[b] - phi[a];
                 let force = dphi.abs() / e.len;
                 let (mu, dmu) = mobility::field_dependent(mu0, force, k, beta);
                 let g = *f;

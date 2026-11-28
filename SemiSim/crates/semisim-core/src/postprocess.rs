@@ -118,8 +118,8 @@ pub fn fields(mesh: &FvMesh, ph: &Physics, st: &State) -> Fields {
     let mut f = Fields::default();
     let z = || vec![0.0; n_nodes];
     f.psi = st.psi.iter().map(|v| v * v0).collect();
-    f.phi_n = st.phin.iter().map(|v| v * v0).collect();
-    f.phi_p = st.phip.iter().map(|v| v * v0).collect();
+    f.phi_n = (0..n_nodes).map(|k| st.phin_abs(k) * v0).collect();
+    f.phi_p = (0..n_nodes).map(|k| st.phip_abs(k) * v0).collect();
     f.n = z();
     f.p = z();
     f.r = z();

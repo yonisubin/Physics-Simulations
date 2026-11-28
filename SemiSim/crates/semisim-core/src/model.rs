@@ -52,6 +52,8 @@ pub struct Physics {
     pub mat: Material,
     pub s: Scaling,
     pub stats: Box<dyn CarrierStatistics>,
+    /// True when `stats` is Maxwell–Boltzmann (enables the quasi-Fermi SG form).
+    pub boltzmann: bool,
     /// Normalized net doping per node.
     pub c: Vec<f64>,
     /// Normalized low-field mobility per node and per edge.
@@ -117,6 +119,7 @@ impl Physics {
             mat: mat.clone(),
             s: *s,
             stats: Box::new(Boltzmann),
+            boltzmann: true,
             c,
             mu_n_node,
             mu_p_node,

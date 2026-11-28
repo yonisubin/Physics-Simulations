@@ -133,12 +133,16 @@ fn continuity(
             st.psi[k] + ph.stats.hole_eta(x)
         };
         let old = if electrons {
-            &mut st.phin[k]
+            st.phin_abs(k)
         } else {
-            &mut st.phip[k]
+            st.phip_abs(k)
         };
-        upd = upd.max((new_phi - *old).abs());
-        *old = new_phi;
+        upd = upd.max((new_phi - old).abs());
+        if electrons {
+            st.set_phin(k, new_phi);
+        } else {
+            st.set_phip(k, new_phi);
+        }
     }
     Ok(upd)
 }

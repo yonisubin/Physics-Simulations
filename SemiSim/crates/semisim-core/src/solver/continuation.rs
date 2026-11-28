@@ -66,11 +66,7 @@ pub fn initial_state(mesh: &FvMesh, ph: &Physics, biases: &Biases) -> State {
             }
         })
         .unwrap_or(0.0);
-    let mut st = State {
-        psi: vec![0.0; n],
-        phin: vec![0.0; n],
-        phip: vec![0.0; n],
-    };
+    let mut st = State::zeros(n);
     for k in 0..n {
         st.psi[k] = if mesh.semi[k] {
             ph.stats.neutral_potential(ph.c[k])
@@ -81,8 +77,8 @@ pub fn initial_state(mesh: &FvMesh, ph: &Physics, biases: &Biases) -> State {
             if let Some(x) = bc.fixed[k * NV + v] {
                 match v {
                     0 => st.psi[k] = x,
-                    1 => st.phin[k] = x,
-                    _ => st.phip[k] = x,
+                    1 => st.set_phin(k, x),
+                    _ => st.set_phip(k, x),
                 }
             }
         }

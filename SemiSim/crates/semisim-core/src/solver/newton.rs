@@ -37,6 +37,7 @@ pub fn solve(
     lin: &mut LinearSolver,
 ) -> Convergence {
     let n = mesh.n_nodes() * NV;
+    st.fold();
     let backup = st.clone();
     let mut res = vec![0.0; n];
     let mut jac = Triplets::with_capacity(n, 24 * n);
@@ -93,6 +94,11 @@ pub fn solve(
         }
         for (i, d) in delta.iter().enumerate() {
             st.add(i, *d);
+        }
+        // Keep the quasi-Fermi increments small so the final corrections are
+        // resolved below ulp(φ) (see `State`).
+        if raw_norm > 1e-7 {
+            st.fold();
         }
         conv.iterations = it;
         conv.update_norm = raw_norm;
