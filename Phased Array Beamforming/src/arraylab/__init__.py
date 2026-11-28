@@ -12,7 +12,7 @@ Quick start::
 
 from __future__ import annotations
 
-from . import beamform, elements, pattern, taper
+from . import adaptive, beamform, elements, pattern, sim, taper
 from .constants import C0, DEFAULT_FREQ, wavelength
 from .geometry import UCA, ULA, URA, Array, direction, from_csv
 from .pattern import to_db
@@ -21,5 +21,5 @@ __version__ = "1.0.0"
 
 __all__ = [
     "Array", "ULA", "URA", "UCA", "from_csv", "direction", "C0", "DEFAULT_FREQ",
-    "wavelength", "to_db", "beamform", "elements", "pattern", "taper", "__version__",
+    "wavelength", "to_db", "adaptive", "sim", "beamform", "elements", "pattern", "taper", "__version__",
 ]
