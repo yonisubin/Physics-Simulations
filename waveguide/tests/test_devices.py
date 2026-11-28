@@ -66,3 +66,20 @@ def test_io_roundtrip(tmp_path):
     assert meta["Lc_pred"] == pytest.approx(s["Lc_pred"])
     assert meta["profile"]["type"] == "DirectionalCoupler"
     assert "wglab_version" in meta and meta["wavelength"] == 1.55
+
+
+def test_gallery_builds_without_data(tmp_path):
+    from wglab.gallery import build
+
+    p = build(tmp_path)
+    html = p.read_text()
+    assert html.startswith("<!doctype html>") and "Slab waveguide explorer" in html
+    assert "__DATA__" not in html
+
+
+def test_cli_list(capsys):
+    from wglab.__main__ import main
+
+    main(["list"])
+    out = capsys.readouterr().out
+    assert "coupler" in out and "04_directional_coupler.py" in out
