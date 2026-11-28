@@ -1,0 +1,74 @@
+name: ArrayLab CI
+
+on:
+  push:
+    paths:
+      - "Phased Array Beamforming/**"
+      - ".github/workflows/arraylab-*.yml"
+  pull_request:
+    paths:
+      - "Phased Array Beamforming/**"
+
+defaults:
+  run:
+    working-directory: "Phased Array Beamforming"
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python: ["3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: pip install -e ".[dev]"
+      - name: Unit, property and validation-gate tests (coverage >= 90 %)
+        run: pytest --cov=arraylab --cov-report=term --cov-fail-under=90
+
+  validation:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e ".[dev]"
+      - name: Regenerate validation figures and check every spec gate
+        run: python validation/run_all.py --quick
+      - uses: actions/upload-artifact@v4
+        with:
+          name: validation-figures
+          path: |
+            Phased Array Beamforming/report/figures/
+            Phased Array Beamforming/report/generated/
+            Phased Array Beamforming/validation/results.json
+
+  report:
+    needs: validation
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile the LaTeX report
+        uses: xu-cheng/latex-action@v3
+        with:
+          working_directory: "Phased Array Beamforming/report"
+          root_file: arraylab_report.tex
+      - uses: actions/upload-artifact@v4
+        with:
+          name: arraylab-report
+          path: "Phased Array Beamforming/report/arraylab_report.pdf"
+
+  package:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install build twine
+      - run: python -m build && twine check dist/*

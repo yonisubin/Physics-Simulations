@@ -1,0 +1,58 @@
+name: ArrayLab Pages
+
+# Builds the web app (Pyodide), API docs and report into one static site.
+# Enable once: Settings -> Pages -> Source: "GitHub Actions".
+on:
+  push:
+    branches: [main]
+    paths:
+      - "Phased Array Beamforming/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: "Phased Array Beamforming"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: pip install -e ".[dev]"
+      - name: Web app (builds the arraylab wheel into public/wheels first)
+        working-directory: "Phased Array Beamforming/web"
+        run: npm ci && npm run build
+      - name: API docs
+        run: mkdocs build --strict --site-dir _site/docs
+      - name: Assemble site
+        run: |
+          mkdir -p _site/report
+          cp -r web/dist/* _site/
+          cp report/arraylab_report.pdf _site/report/ 2>/dev/null || echo "report PDF not committed; skipping"
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: "Phased Array Beamforming/_site"
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
