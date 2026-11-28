@@ -1,0 +1,34 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "wglab"
+version = "1.0.0"
+description = "Waveguide Lab: a from-scratch finite-difference mode solver and beam propagation method (BPM) for integrated optics"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [{ name = "yonisubin" }]
+dependencies = [
+    "numpy>=1.24",
+    "scipy>=1.10",
+    "matplotlib>=3.7",
+    "pillow>=9.0",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=7"]
+notebook = ["jupyter", "nbformat", "nbconvert", "ipykernel"]
+
+[project.scripts]
+wglab = "wglab.__main__:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["slow: long-running validation (deselect with -m 'not slow')"]
+addopts = "-m 'not slow'"
+filterwarnings = ["ignore::DeprecationWarning"]
