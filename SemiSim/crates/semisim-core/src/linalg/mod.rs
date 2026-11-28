@@ -57,7 +57,7 @@ impl Triplets {
         y
     }
     /// Scale each row by `1/max|a_ij|` (and the rhs accordingly).
-    pub fn equilibrate(&mut self, rhs: &mut [f64]) {
+    pub fn equilibrate(&mut self, rhs: &mut [f64]) -> Vec<f64> {
         let mut m = vec![0.0f64; self.n];
         for k in 0..self.vals.len() {
             let r = self.rows[k] as usize;
@@ -72,6 +72,7 @@ impl Triplets {
         for (r, s) in rhs.iter_mut().zip(&m) {
             *r *= s;
         }
+        m
     }
 }
 
@@ -95,6 +96,8 @@ pub struct LinearSolver {
     /// matrix is not block tridiagonal.
     pub block: usize,
     sparse: sparse::SparseLuCache,
+    /// Row scaling of the last factorized matrix (for [`LinearSolver::resolve`]).
+    last_scale: Option<Vec<f64>>,
 }
 
 impl LinearSolver {
@@ -103,21 +106,45 @@ impl LinearSolver {
             kind,
             block: block_tridiagonal_block,
             sparse: sparse::SparseLuCache::default(),
+            last_scale: None,
         }
     }
 
     /// Solve `A x = rhs` in place (`rhs` becomes `x`).
     pub fn solve(&mut self, a: &mut Triplets, rhs: &mut [f64]) -> Result<(), LinearSolveError> {
-        a.equilibrate(rhs);
+        let scale = a.equilibrate(rhs);
+        self.last_scale = None;
         let r = match (self.kind, self.block) {
             (LinearSolverKind::Auto, b) if b > 0 => block_tridiag::solve(a, b, rhs),
             (LinearSolverKind::Bicgstab, _) => iterative::solve(a, rhs),
-            _ => self.sparse.solve(a, rhs),
+            _ => {
+                let r = self.sparse.solve(a, rhs);
+                if r.is_ok() {
+                    self.last_scale = Some(scale);
+                }
+                r
+            }
         };
         if rhs.iter().any(|v| !v.is_finite()) {
             return Err(LinearSolveError("non-finite solution".into()));
         }
         r
+    }
+}
+
+impl LinearSolver {
+    /// Re-use the last sparse LU factorization for a new right-hand side
+    /// (chord / simplified-Newton step). Returns false if no factorization is
+    /// cached (1D block solver, iterative solver), in which case the caller
+    /// should do a full solve.
+    pub fn resolve(&mut self, rhs: &mut [f64]) -> bool {
+        let Some(scale) = &self.last_scale else {
+            return false;
+        };
+        for (r, s) in rhs.iter_mut().zip(scale) {
+            *r *= s;
+        }
+        self.sparse.resolve(rhs) && rhs.iter().all(|v| v.is_finite())
     }
 }
 

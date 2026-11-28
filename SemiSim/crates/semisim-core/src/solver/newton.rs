@@ -53,6 +53,26 @@ pub fn solve(
     let mut polish = 0u32;
     let mut last_norm = f64::INFINITY;
     for it in 1..=opts.max_iterations + 2 {
+        // Polishing iterations after convergence re-use the last factorization
+        // (chord steps) when the back-end supports it: they only need to remove
+        // round-off-level residuals, so a fresh LU would be wasted.
+        if conv.converged {
+            assemble(mesh, ph, st, bc, block, &mut res, None);
+            let mut delta: Vec<f64> = res.iter().map(|r| -r).collect();
+            if lin.resolve(&mut delta) {
+                let norm = delta.iter().fold(0.0f64, |m, d| m.max(d.abs()));
+                for (i, d) in delta.iter().enumerate() {
+                    st.add(i, *d);
+                }
+                conv.iterations = it;
+                conv.history.push(norm);
+                polish += 1;
+                if polish >= 2 || norm < 1e-14 {
+                    break;
+                }
+                continue;
+            }
+        }
         assemble(mesh, ph, st, bc, block, &mut res, Some(&mut jac));
         let rowmax = if opts.damping == Damping::BankRose {
             row_max(&jac)

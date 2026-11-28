@@ -63,6 +63,8 @@ pub struct Physics {
     pub mu_p_edge: Vec<f64>,
     /// Velocity saturation: `k` factors (see [`mobility::field_dependent`]) and exponents.
     pub vsat: Option<[(f64, f64); 2]>,
+    /// Smoothing field for |F| in the velocity-saturation model (normalized).
+    pub vsat_f0: f64,
     pub srh: Option<Srh>,
     pub auger: Option<Auger>,
 }
@@ -126,6 +128,7 @@ impl Physics {
             mu_n_edge,
             mu_p_edge,
             vsat,
+            vsat_f0: 100.0 * s.x0 / s.v0,
             srh,
             auger,
         }

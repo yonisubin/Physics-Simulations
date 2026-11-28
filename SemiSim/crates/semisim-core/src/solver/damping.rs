@@ -6,9 +6,11 @@ use serde::{Deserialize, Serialize};
 #[serde(rename_all = "snake_case")]
 pub enum Damping {
     None,
-    /// Component-wise logarithmic limiting of updates larger than 1 kT/q:
-    /// `δ → sign(δ) (1 + ln|δ|)`. Identity for small updates, so quadratic
-    /// convergence is preserved near the solution.
+    /// Logarithmic limiting: when the largest component `m` exceeds 1 kT/q the
+    /// whole update is scaled by `(1 + ln m)/m`. The direction is preserved
+    /// (component-wise limiting distorts the linear oxide potential and the
+    /// ψ/φ consistency), and small updates are untouched, so quadratic
+    /// convergence is kept near the solution.
     #[default]
     Logarithmic,
     /// Bank–Rose: scale the whole update by `t ∈ {1, 1/2, 1/4, …}` until the
@@ -18,13 +20,10 @@ pub enum Damping {
 
 /// Apply logarithmic limiting in place; returns the max-abs *undamped* update.
 pub fn logarithmic(delta: &mut [f64]) -> f64 {
-    let mut m = 0.0f64;
-    for d in delta.iter_mut() {
-        let a = d.abs();
-        m = m.max(a);
-        if a > 1.0 {
-            *d = d.signum() * (1.0 + a.ln());
-        }
+    let m = delta.iter().fold(0.0f64, |m, d| m.max(d.abs()));
+    if m > 1.0 {
+        let t = (1.0 + m.ln()) / m;
+        delta.iter_mut().for_each(|d| *d *= t);
     }
     m
 }
@@ -37,9 +36,11 @@ mod tests {
         let mut d = vec![0.5, -2.0, 100.0, 1e-9];
         let m = logarithmic(&mut d);
         assert_eq!(m, 100.0);
-        assert_eq!(d[0], 0.5);
-        assert!((d[1] + 1.0 + 2f64.ln()).abs() < 1e-15);
-        assert!(d[2] < 6.0);
-        assert_eq!(d[3], 1e-9);
+        let t = (1.0 + 100f64.ln()) / 100.0;
+        assert!((d[2] - 100.0 * t).abs() < 1e-12);
+        assert!((d[1] + 2.0 * t).abs() < 1e-15);
+        let mut small = vec![0.5, -0.9];
+        logarithmic(&mut small);
+        assert_eq!(small, vec![0.5, -0.9]);
     }
 }

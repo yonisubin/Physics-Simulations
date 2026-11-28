@@ -129,8 +129,7 @@ pub fn solve_point(
     }
 }
 
-/// Equilibrium solve: Poisson-only Newton (φ = 0 everywhere), then a coupled
-/// polish so the reported convergence covers all three equations.
+/// Equilibrium solve (all contacts at 0 V): nonlinear Poisson with φ = 0.
 pub fn equilibrium(
     mesh: &FvMesh,
     ph: &Physics,
@@ -142,7 +141,9 @@ pub fn equilibrium(
     let bc = boundary_conditions(mesh, ph, &b);
     let mut popts = opts.clone();
     popts.max_iterations = popts.max_iterations.max(200);
-    let c = newton::solve(
+    // With φ_n = φ_p = 0 the continuity equations hold exactly (every SG flux
+    // vanishes and R = 0), so the nonlinear Poisson solve *is* the full solve.
+    let mut c = newton::solve(
         mesh,
         ph,
         &mut st,
@@ -151,15 +152,10 @@ pub fn equilibrium(
         &popts,
         &mut sv.poisson,
     );
-    if !c.converged {
-        return (st, c);
+    if c.converged {
+        c.residuals = crate::discretize::residual_norms(mesh, ph, &st, &bc);
     }
-    let mut c2 = solve_point(mesh, ph, &mut st, &bc, opts, sv);
-    c2.iterations += c.iterations;
-    let mut h = c.history;
-    h.extend(c2.history);
-    c2.history = h;
-    (st, c2)
+    (st, c)
 }
 
 /// Ramp the contact biases from `from` to `to`, splitting the step on failure
@@ -205,7 +201,11 @@ pub fn ramp(
     loop {
         let t = (done + step).min(1.0);
         let bc = boundary_conditions(mesh, ph, &at(t));
+        let prev = st.clone();
         let mut c = solve_point(mesh, ph, st, &bc, opts, sv);
+        if !c.converged {
+            *st = prev;
+        }
         total_iters += c.iterations;
         if c.converged {
             done = t;
@@ -217,9 +217,15 @@ pub fn ramp(
                 c.history = history;
                 return (c, to.clone());
             }
-            if c.iterations <= 6 {
-                step = (step * 1.5).min(opts.max_bias_step * 4.0 / span);
-            }
+            // Grow the step after easy solves (Newton + 2 polish iterations ≈ 6–9).
+            let grow = if c.iterations <= 9 {
+                2.0
+            } else if c.iterations <= 15 {
+                1.25
+            } else {
+                1.0
+            };
+            step = (step * grow).min(opts.max_bias_step * 4.0 / span);
         } else {
             step *= 0.5;
             if step * span < opts.min_bias_step {

@@ -15,8 +15,14 @@ Silicon at 300 K, n_i = 1.0×10¹⁰ cm⁻³, V_T = 25.852 mV. Python 3.13.18, s
 | V-5 | Equilibrium: zero current, flat Fermi level | |J| = 3.0e-25 A/cm², ΔE_F = 6.0e-22 eV | 0 | — | |J| < 1e-12 A/cm², ΔE_F < 1e-6 V | ✅ pass |
 | V-6 | Forward I–V slope (diffusion current) | 59.95 mV/dec | 59.53 mV/dec | 0.72% | < 2% | ✅ pass |
 | V-7 | Low-bias ideality (depletion recombination) | n = 1.835 | 1.7 – 2.0 | — | 1.7 ≤ n ≤ 2.0 | ✅ pass |
+| V-8 | MOS-C flat-band and threshold voltage | see table | analytic | worst 0.25% | < 2% | ✅ pass |
+| V-9 | MOS-C C–V limits | C_acc 3.4076e-07, C_min 2.5355e-08 F/cm² | 3.4531e-07, 2.5654e-08 | 1.32%, 1.17% | < 2% each | ✅ pass |
+| V-10 | Long-channel MOSFET, linear region | I_D(3 V) = 11.173 µA/µm | 11.912 µA/µm | max 6.20% | < 10% | ✅ pass |
+| V-11 | MOSFET subthreshold slope | 101.5 mV/dec | 93.9 mV/dec | 8.07% | < 10% | ✅ pass |
 | V-12 | Mesh convergence (1D diode) | max change 0.1129% | < 1% | 0.1129% | < 1% | ✅ pass |
-| V-13 | Current continuity (1D diode) | max |ΣI|/|I| = 5.4e-14 | 0 | 5.4e-14 | < 1e-6 | ✅ pass |
+| V-12 | Mesh convergence (2D MOSFET) | I_D 2.10646e-04 → 2.09473e-04 A/µm | < 1% change | 0.557% | < 1% | ✅ pass |
+| V-13 | Current continuity (1D diode) | max |ΣI|/|I| = 5.2e-14 | 0 | 5.2e-14 | < 1e-6 | ✅ pass |
+| V-13 | Current continuity (2D MOSFET) | max |ΣI|/|I_D| = 8.5e-16 | 0 | 8.5e-16 | < 1e-6 | ✅ pass |
 
 ## V-1 — Built-in potential, abrupt junction
 
@@ -72,6 +78,54 @@ Fit over 0.10–0.30 V with τ_n = τ_p = 1 ns.
 
 ![V-7](figures/v6_v7_iv.png)
 
+## V-8 — MOS-C flat-band and threshold voltage
+
+**Reference:** V_FB = φ_ms − Q_f/C_ox,  V_th = V_FB + 2φ_F + √(2ε_s qN_A 2φ_F)/C_ox
+
+Simulated V_FB and V_th are the gate voltages at which the surface potential (relative to the bulk) equals 0 and 2φ_F.
+
+| device | V_FB sim | V_FB analytic | err | V_th sim | V_th analytic | err |
+|---|---|---|---|---|---|---|
+| 10 nm, 1e+17 | -0.9768 | -0.9767 | 0.01% | 0.3385 | 0.3383 | 0.04% |
+| 20 nm, 1e+17 | -0.9767 | -0.9767 | 0.01% | 0.8202 | 0.8200 | 0.02% |
+| 10 nm, 1e+17, Q_f = 5e11 | -1.2088 | -1.2087 | 0.01% | 0.1066 | 0.1064 | 0.25% |
+| 10 nm, 3e+17, p⁺ gate | 0.1148 | 0.1149 | 0.07% | 1.8677 | 1.8673 | 0.02% |
+
+## V-9 — MOS-C C–V limits
+
+**Reference:** C_ox = ε_ox/t_ox;  C_min = (1/C_ox + W_max/ε_s)⁻¹
+
+C_ox check: C(V_G = −5 V) / C_ox = 0.9868 (10 nm oxide). The remaining ~1% is the accumulation-layer capacitance in series with the oxide, which classical drift-diffusion correctly retains.
+
+C_min check (100 nm oxide — a typical C–V test structure, N_A = 1e17): 2.5355e-08 vs 2.5654e-08 F/cm².
+
+The depletion-approximation C_min assumes the surface potential stops at 2φ_F. In the simulation it keeps rising by several kT/q in strong inversion, so the depletion region is slightly wider and C_min slightly lower. The formula is within 2% only when the oxide dominates the series capacitance:
+
+| device | C_min sim (F/cm²) | C_min formula | difference |
+|---|---|---|---|
+| 10 nm, 1e+17 | 7.4184e-08 | 7.7418e-08 | -4.18% |
+| 20 nm, 1e+17 | 6.1180e-08 | 6.3240e-08 | -3.26% |
+| 50 nm, 1e+17 | 4.0112e-08 | 4.0815e-08 | -1.72% |
+| 10 nm, 1e+16 | 2.9284e-08 | 3.1023e-08 | -5.60% |
+
+![V-9](figures/v9_cv.png)
+
+## V-10 — Long-channel MOSFET, linear region
+
+**Reference:** I_D = μC_ox(W/L)[(V_GS−V_th)V_DS − V_DS²/2]
+
+Constant mobility μ_n = 1350 cm²/Vs, compared for V_GS ≥ V_th + 0.5 V. The threshold is extracted from the simulated curve by maximum-g_m extrapolation (0.931 V). That is +0.111 V from the textbook value 0.820 V, because in strong inversion the surface potential keeps rising past 2φ_F and the inversion layer has finite thickness (inversion-layer capacitance). The square law ignores both. With the analytic V_th the model overestimates the current by the dotted margin.
+
+![V-10](figures/v10_linear.png)
+
+## V-11 — MOSFET subthreshold slope
+
+**Reference:** S = V_T ln10 (1 + C_d/C_ox), C_d = ε_s/W_max
+
+Fitted over 3 points between 1e-7 and 1e-4 of the on-current, below the analytic V_th.
+
+![V-11](figures/v11_subthreshold.png)
+
 ## V-12 — Mesh convergence (1D diode)
 
 **Reference:** halving all mesh spacings
@@ -84,8 +138,18 @@ Fit over 0.10–0.30 V with τ_n = τ_p = 1 ns.
 
 Second halving changes the current by 0.0319%.
 
+## V-12 — Mesh convergence (2D MOSFET)
+
+**Reference:** halving all mesh spacings
+
+V_GS = 1.5 V, V_DS = 1.0 V; 3542 → 13923 nodes.
+
 ## V-13 — Current continuity (1D diode)
 
 **Reference:** I_anode + I_cathode = 0
 
 Checked over −3 … +0.8 V, including reverse-bias leakage (~1e-8 A/cm²) where the net current is ~10⁻⁹ of the drift and diffusion terms that cancel. Two numerical details make this possible: Scharfetter–Gummel fluxes are evaluated in the cancellation-free quasi-Fermi form J = −c B(Δψ) n expm1(Δφ), and quasi-Fermi potentials are stored as reference + increment so the final Newton corrections are resolved below ulp(φ).
+
+## V-13 — Current continuity (2D MOSFET)
+
+**Reference:** I_S + I_D + I_B + I_G = 0

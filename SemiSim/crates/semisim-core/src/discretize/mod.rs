@@ -234,24 +234,22 @@ fn fluxes_with(
             fh = fh.scale(mup0);
         }
         Some([(kn, bn), (kp, bp)]) => {
-            for (f, dphi, mu0, k, beta) in [
-                (&mut fe, st.dphin(a, b), mun0, kn, bn),
-                (&mut fh, st.dphip(a, b), mup0, kp, bp),
-            ] {
-                let force = dphi.abs() / e.len;
+            // Driving force: the electric field along the edge, smoothed so μ(F)
+            // has no kink at F = 0 (F0 ≈ 100 V/cm). The quasi-Fermi gradient is
+            // ill-posed for minority carriers (huge ∇φ where the density is
+            // negligible collapses μ and leaves φ undetermined).
+            let f0 = ph.vsat_f0;
+            let fr = (st.psi[b] - st.psi[a]) / e.len;
+            let root = (fr * fr + f0 * f0).sqrt();
+            let force = root - f0;
+            let dforce_dpsib = fr / root / e.len;
+            for (f, mu0, k, beta) in [(&mut fe, mun0, kn, bn), (&mut fh, mup0, kp, bp)] {
                 let (mu, dmu) = mobility::field_dependent(mu0, force, k, beta);
                 let g = *f;
                 *f = g.scale(mu);
-                let s = if dphi > 0.0 {
-                    1.0
-                } else if dphi < 0.0 {
-                    -1.0
-                } else {
-                    0.0
-                };
-                let dj_dphib = g.j * dmu * s / e.len;
-                f.d_phi_b += dj_dphib;
-                f.d_phi_a -= dj_dphib;
+                let dj = g.j * dmu * dforce_dpsib;
+                f.d_psi_b += dj;
+                f.d_psi_a -= dj;
             }
         }
     }

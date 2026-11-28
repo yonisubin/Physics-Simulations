@@ -12,6 +12,7 @@ pub struct SparseLuCache {
     fingerprint: u64,
     pattern: Option<Pattern>,
     symbolic: Option<SymbolicLu<usize>>,
+    last: Option<Lu<usize, f64>>,
 }
 
 struct Pattern {
@@ -90,6 +91,18 @@ impl SparseLuCache {
         for i in 0..a.n {
             rhs[i] = x[i];
         }
+        self.last = Some(lu);
         Ok(())
+    }
+
+    /// Solve with the last numeric factorization.
+    pub fn resolve(&mut self, rhs: &mut [f64]) -> bool {
+        let Some(lu) = &self.last else { return false };
+        let b = Col::<f64>::from_fn(rhs.len(), |i| rhs[i]);
+        let x = lu.solve(&b);
+        for (i, r) in rhs.iter_mut().enumerate() {
+            *r = x[i];
+        }
+        true
     }
 }
