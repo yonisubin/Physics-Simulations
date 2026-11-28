@@ -1,0 +1,24 @@
+{
+  "name": "arraylab-web",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "wheel": "bash scripts/build-wheel.sh",
+    "predev": "bash scripts/build-wheel.sh",
+    "dev": "vite",
+    "prebuild": "bash scripts/build-wheel.sh",
+    "build": "vite build",
+    "preview": "vite preview",
+    "bench": "node scripts/bench.mjs"
+  },
+  "dependencies": {
+    "plotly.js-dist-min": "2.35.2",
+    "react": "18.3.1",
+    "react-dom": "18.3.1"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "4.3.4",
+    "vite": "5.4.11"
+  }
+}
