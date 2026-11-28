@@ -221,16 +221,12 @@ def align_degenerate_pair(m1: Mode, m2: Mode) -> tuple[np.ndarray, np.ndarray]:
     """Rotate a degenerate pair within its 2D subspace so the first field is
     even in y (x-lobed, 'cos φ') and the second odd in y ('sin φ')."""
     f1, f2 = np.real(m1.field), np.real(m2.field)
-    # choose angle t that makes  c = cos t f1 + sin t f2  most symmetric under y→-y
-    fl1, fl2 = f1[::-1, :], f2[::-1, :]
-    best = None
-    for t in np.linspace(0, np.pi, 721):
-        c = np.cos(t) * f1 + np.sin(t) * f2
-        cf = np.cos(t) * fl1 + np.sin(t) * fl2
-        err = np.sum((c - cf) ** 2)
-        if best is None or err < best[0]:
-            best = (err, t)
-    t = best[1]
+    # the y-odd part of c = cos t f1 + sin t f2 is cos t o1 + sin t o2; minimise
+    # its norm exactly: the smallest-eigenvalue eigenvector of a 2×2 Gram matrix
+    o1, o2 = f1 - f1[::-1, :], f2 - f2[::-1, :]
+    G = np.array([[np.sum(o1 * o1), np.sum(o1 * o2)], [np.sum(o1 * o2), np.sum(o2 * o2)]])
+    w, v = np.linalg.eigh(G)
+    t = float(np.arctan2(v[1, 0], v[0, 0]))
     a = np.cos(t) * f1 + np.sin(t) * f2
     b = -np.sin(t) * f1 + np.cos(t) * f2
     return fix_phase(a), fix_phase(b)
