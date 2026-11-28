@@ -1,0 +1,8 @@
+/* Let wide display equations scroll instead of overflowing on narrow screens. */
+.md-typeset div.arithmatex {
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+.md-typeset div.arithmatex > * {
+  min-width: min-content;
+}

@@ -1,0 +1,101 @@
+site_name: ArrayLab
+site_description: From-scratch phased-array beamforming and direction-of-arrival estimation on NumPy.
+repo_url: https://github.com/yonisubin/Physics-Simulations
+edit_uri: ""
+docs_dir: docs
+exclude_docs: |
+  _ext/
+
+theme:
+  name: material
+  features:
+    - navigation.sections
+    - navigation.top
+    - navigation.footer
+    - content.code.copy
+    - search.highlight
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: indigo
+      accent: indigo
+      toggle:
+        icon: material/weather-night
+        name: Switch to dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: indigo
+      accent: indigo
+      toggle:
+        icon: material/weather-sunny
+        name: Switch to light mode
+
+nav:
+  - Home: index.md
+  - Phased arrays for wave physicists: theory.md
+  - Conventions: conventions.md
+  - User guide:
+      - Beamforming: guide/beamforming.md
+      - Adaptive beamforming: guide/adaptive.md
+      - Direction finding: guide/doa.md
+      - Impairments: guide/impairments.md
+      - Wideband steering: guide/wideband.md
+  - API reference:
+      - geometry: api/geometry.md
+      - elements: api/elements.md
+      - pattern: api/pattern.md
+      - taper: api/taper.md
+      - beamform: api/beamform.md
+      - adaptive: api/adaptive.md
+      - sim: api/sim.md
+      - doa: api/doa.md
+      - montecarlo: api/montecarlo.md
+      - impairments: api/impairments.md
+      - wideband: api/wideband.md
+  - Validation: validation.md
+  - Demo video script: demo_script.md
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.arithmatex:
+      generic: true
+  - pymdownx.details
+  - pymdownx.highlight:
+      anchor_linenums: true
+  - pymdownx.inlinehilite
+  - pymdownx.superfences
+
+plugins:
+  - search
+  - mkdocstrings:
+      default_handler: python
+      handlers:
+        python:
+          paths: [src]
+          options:
+            docstring_style: sphinx
+            show_source: false
+            members_order: source
+            show_root_heading: true
+            show_root_full_path: true
+            show_symbol_type_heading: true
+            show_symbol_type_toc: true
+            show_signature_annotations: true
+            separate_signature: true
+            signature_crossrefs: true
+            merge_init_into_class: true
+            filters: ["!^_"]
+            heading_level: 1
+            extensions:
+              - docs/_ext/rst_math.py:RstMath
+
+extra_javascript:
+  - javascripts/mathjax.js
+  - https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js
+
+extra_css:
+  - stylesheets/extra.css
