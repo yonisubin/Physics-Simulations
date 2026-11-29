@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import Plot, { baseLayout } from '../Plot.jsx';
 import { useCompute } from '../compute.js';
 import { Slider, Toggle, Group, Metric, Timing, fmt } from '../controls.jsx';
+import Term from '../Term.jsx';
 
 const DEFAULTS = {
   n: 16, d: 0.5, target: 0, snr: 0, L: 64, loading_on: true, loading_db: 0,
@@ -76,14 +77,14 @@ export default function AdaptiveView({ theme }) {
           {p.jammers.map((j, i) => (
             <div className="jam" key={i}>
               <div className="jam-head">
-                <span>Jammer {i + 1}</span>
+                <span><Term k="jammer">Jammer {i + 1}</Term></span>
                 {p.jammers.length > 1 ? (
                   <button type="button" className="link" onClick={() => setP((s) => ({ ...s, jammers: s.jammers.filter((_, k) => k !== i) }))}>
                     Remove
                   </button>
                 ) : null}
               </div>
-              <Slider label="Angle" value={j.theta} onChange={setJam(i, 'theta')} min={-89} max={89} step={0.5} unit="°" />
+              <Slider label="Angle" term="jammer-angle" value={j.theta} onChange={setJam(i, 'theta')} min={-89} max={89} step={0.5} unit="°" />
               <Slider label="JNR" value={j.jnr} onChange={setJam(i, 'jnr')} min={0} max={60} unit=" dB" />
             </div>
           ))}
@@ -104,6 +105,13 @@ export default function AdaptiveView({ theme }) {
         </Group>
       </aside>
       <section className="results">
+        <p className="view-intro">
+          <Term k="tab-adaptive">Adaptive nulling</Term>: <Term k="mvdr">MVDR</Term> weights learned from{' '}
+          <Term k="snapshots">L snapshots</Term> of <Term k="training-data">training data</Term> null the{' '}
+          <Term k="jammer">jammers</Term> while keeping the <Term k="target">target</Term>; scored by output{' '}
+          <Term k="sinr">SINR</Term>. Target SNR and JNR are per element, relative to the receiver{' '}
+          <Term k="noise">noise</Term>.
+        </p>
         <Timing state={state} />
         {r ? (
           <>
@@ -115,17 +123,24 @@ export default function AdaptiveView({ theme }) {
               <Metric label="RMB expected loss" value={fmt(r.rmb_expected_loss_db, 2)} unit="dB"
                 hint="Reed–Mallett–Brennan: (L+2−N)/(L+1), target-free training, no loading" />
               {r.jammers.map((j, i) => (
-                <Metric key={i} label={`Null at J${i + 1} (${j.theta}°)`} value={fmt(j.mvdr_db, 1)} unit="dB"
+                <Metric key={i} term="null-depth" label={`Null at J${i + 1} (${j.theta}°)`} value={fmt(j.mvdr_db, 1)} unit="dB"
                   hint={`Quiescent response there: ${fmt(j.quiescent_db, 1)} dB`} />
               ))}
               {r.warning ? <div className="alert">{r.warning}</div> : null}
               {p.target_in_training && p.snr > -10 ? (
-                <div className="alert info">With the target in the training data, small mismatch and finite L make MVDR partially cancel the target (signal self-nulling); loading helps.</div>
+                <div className="alert info">With the <Term k="self-cancellation">target in the training data</Term>, small mismatch and finite L make <Term k="mvdr">MVDR</Term> partially cancel the target (signal self-nulling); <Term k="diagonal-loading">loading</Term> helps.</div>
               ) : null}
             </div>
             <div className="plots">
               <div className="card"><Plot {...plot} height={380} label="Quiescent and MVDR beam patterns with jammer markers" /></div>
             </div>
+            <p className="legend-note">
+              <Term k="response">Response re. target</Term> in <Term k="db">dB</Term>.{' '}
+              <span className="key neutral">Dashed grey</span> = <Term k="quiescent">quiescent (delay-and-sum)</Term> beam;{' '}
+              <span className="key s1">solid blue</span> = <Term k="mvdr">MVDR</Term> from the sample{' '}
+              <Term k="covariance">covariance</Term>; <span className="key bad">red ▼</span> = <Term k="jammer">jammer</Term>{' '}
+              labelled with its <Term k="jnr">JNR</Term>; <span className="key good">green ★</span> = <Term k="target">target</Term>.
+            </p>
           </>
         ) : <div className="placeholder">Computing…</div>}
       </section>

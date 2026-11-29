@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import Plot, { baseLayout } from '../Plot.jsx';
 import { useCompute } from '../compute.js';
 import { Slider, Select, Toggle, Group, Metric, Timing, Segmented } from '../controls.jsx';
+import Term from '../Term.jsx';
 
 const DEFAULTS = { n: 10, d: 0.5, sources: [-12, 8, 40], k: 3, snr: 5, L: 200, coherent: false, smoothing: 'none', seed: 1 };
 
@@ -64,7 +65,7 @@ export default function DoaView({ theme }) {
         <Group title="Sources">
           <Segmented label="Number of sources" value={p.k} onChange={set('k')} options={[[1, '1 source'], [2, '2'], [3, '3']]} />
           {p.sources.slice(0, p.k).map((s, i) => (
-            <Slider key={i} label={`Source ${i + 1}`} value={s} onChange={setSrc(i)} min={-85} max={85} step={0.5} unit="°" />
+            <Slider key={i} term="source" label={`Source ${i + 1}`} value={s} onChange={setSrc(i)} min={-85} max={85} step={0.5} unit="°" />
           ))}
           <Slider label="SNR (per source, per element)" value={p.snr} onChange={set('snr')} min={-20} max={30} unit=" dB" />
           <Slider label="Snapshots L" value={p.L} onChange={set('L')} min={5} max={1000} step={5} />
@@ -75,6 +76,11 @@ export default function DoaView({ theme }) {
         </Group>
       </aside>
       <section className="results">
+        <p className="view-intro">
+          <Term k="tab-doa">DOA</Term>: estimate each source’s <Term k="doa">direction of arrival</Term> from{' '}
+          <Term k="snapshots">L snapshots</Term>, by peaks of a <Term k="spatial-spectrum">spatial spectrum</Term> or
+          directly from the <Term k="subspace">signal subspace</Term>.
+        </p>
         <Timing state={state} />
         {r ? (
           <>
@@ -86,12 +92,20 @@ export default function DoaView({ theme }) {
               <Metric label="ESPRIT" value={list(r.esprit)} />
             </div>
             {p.coherent && p.smoothing === 'none' ? (
-              <div className="alert info">Coherent sources make the source covariance rank-deficient; subspace methods need spatial smoothing to resolve them.</div>
+              <div className="alert info"><Term k="coherent">Coherent sources</Term> make the source <Term k="covariance">covariance</Term> rank-deficient; <Term k="subspace">subspace methods</Term> need <Term k="spatial-smoothing">spatial smoothing</Term> to resolve them.</div>
             ) : null}
             <div className="plots">
               <div className="card"><Plot {...plot} height={400} label="Bartlett, Capon and MUSIC spectra with estimate markers" /></div>
             </div>
-            <p className="note">Bartlett and Capon use the full sample covariance; MUSIC, Root-MUSIC and ESPRIT use the smoothed covariance when smoothing is on and are told the true source count.</p>
+            <p className="legend-note">
+              <Term k="spatial-spectrum">Normalized spectrum</Term> in <Term k="db">dB</Term>:{' '}
+              <span className="key neutral">grey</span> = <Term k="bartlett">Bartlett</Term>,{' '}
+              <span className="key s2">orange</span> = <Term k="capon">Capon</Term>,{' '}
+              <span className="key s1">blue</span> = <Term k="music">MUSIC</Term>. Markers above the plot are the{' '}
+              <Term k="music">MUSIC</Term>, <Term k="root-music">Root-MUSIC</Term> and <Term k="esprit">ESPRIT</Term>{' '}
+              estimates; <span className="key good">dotted green</span> = <Term k="true-doa">true directions</Term>.
+            </p>
+            <p className="note">Bartlett and Capon use the full sample <Term k="covariance">covariance</Term>; MUSIC, Root-MUSIC and ESPRIT use the smoothed covariance when smoothing is on and are told the true source count (the <Term k="mdl">MDL</Term> metric shows how well it could be estimated; hover it for the <Term k="aic">AIC</Term> count). Every method compares the data with the <Term k="steering-vector">steering vector</Term> a(θ) of each candidate angle. No unbiased method can beat the <Term k="crb">Cramér–Rao bound</Term> on accuracy.</p>
           </>
         ) : <div className="placeholder">Computing…</div>}
       </section>

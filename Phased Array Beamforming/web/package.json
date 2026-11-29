@@ -7,10 +7,12 @@
     "wheel": "bash scripts/build-wheel.sh",
     "predev": "bash scripts/build-wheel.sh",
     "dev": "vite",
-    "prebuild": "bash scripts/build-wheel.sh",
+    "prebuild": "node scripts/check-glossary.mjs && bash scripts/build-wheel.sh",
     "build": "vite build",
     "preview": "vite preview",
-    "bench": "node scripts/bench.mjs"
+    "bench": "node scripts/bench.mjs",
+    "check:glossary": "node scripts/check-glossary.mjs",
+    "test:tooltips": "node scripts/tooltips.mjs"
   },
   "dependencies": {
     "plotly.js-dist-min": "2.35.2",
