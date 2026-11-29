@@ -1574,85 +1574,85 @@
  "squint_loss_45_db": -18.932249565098658,
  "gates": [
   {
-   "test": "ULA array factor, N=16, d=\u03bb/2, \u03b80\u2208{0,20,45,60}",
-   "reference": "closed-form AF",
+   "test": "Interference pattern of a 16-element line, 4 steering angles",
+   "reference": "N-slit grating formula",
    "threshold": "< 0.01 dB (main lobe + 5 sidelobes)",
    "measured": "6.4e-12 dB",
    "pass": true
   },
   {
-   "test": "HPBW, broadside, N=16",
-   "reference": "0.886 \u03bb/(N d)",
+   "test": "Beamwidth at half power, beam straight ahead",
+   "reference": "diffraction limit 0.886 \u03bb/(N d)",
    "threshold": "within 1 %",
    "measured": "0.21 %",
    "pass": true
   },
   {
-   "test": "First-null width, broadside, N=16",
+   "test": "Width between first dark fringes",
    "reference": "2 \u03bb/(N d)",
    "threshold": "within 1 %",
    "measured": "0.26 %",
    "pass": true
   },
   {
-   "test": "Grating-lobe onset, N=32, d=0.7\u03bb",
-   "reference": "sin \u03b80 = \u03bb/d \u2212 1",
+   "test": "Steering angle where a grating lobe appears (d = 0.7\u03bb)",
+   "reference": "diffraction order: sin \u03b80 = \u03bb/d \u2212 1",
    "threshold": "\u00b1 0.5\u00b0",
    "measured": "-0.22\u00b0",
    "pass": true
   },
   {
-   "test": "Dolph\u2013Chebyshev, N=10, \u221230 dB",
-   "reference": "equiripple \u221230 dB; scipy chebwin; published table",
+   "test": "Equal-ripple (Chebyshev) taper, 10 elements, \u221230 dB",
+   "reference": "equal ripple; independent library; published weights",
    "threshold": "all sidelobes \u00b1 0.1 dB",
    "measured": "max dev 6.1e-07 dB",
    "pass": true
   },
   {
-   "test": "Taylor, n\u0304=5, \u221235 dB",
-   "reference": "scipy.signal.windows.taylor",
+   "test": "Taylor taper weights, \u221235 dB",
+   "reference": "independent library (SciPy)",
    "threshold": "weight error < 1e-6",
    "measured": "1.1e-16",
    "pass": true
   },
   {
-   "test": "MVDR output SINR, L = 2N (N=16), 500 trials",
-   "reference": "Reed\u2013Mallett\u2013Brennan",
+   "test": "Interference-cancelling beam learned from 2N snapshots",
+   "reference": "Reed\u2013Mallett\u2013Brennan law",
    "threshold": "~3 dB loss, within 0.5 dB",
    "measured": "-2.66 dB (theory -2.63)",
    "pass": true
   },
   {
-   "test": "Root-MUSIC vs MUSIC (grid 0.1\u00b0), 50 data sets",
+   "test": "Root-MUSIC vs scanning MUSIC on the same data",
    "reference": "each other",
    "threshold": "agree within grid resolution",
    "measured": "max 0.050\u00b0",
    "pass": true
   },
   {
-   "test": "MUSIC RMSE, 2 sources, N=10, L=200, 500 trials",
-   "reference": "deterministic CRB",
+   "test": "MUSIC angle error, 2 sources, 10 elements",
+   "reference": "Cram\u00e9r\u2013Rao bound",
    "threshold": "within 1 dB above threshold",
    "measured": "threshold -2.5 dB; max 0.82 dB",
    "pass": true
   },
   {
-   "test": "ESPRIT RMSE, 2 sources, N=10, L=200, 500 trials",
-   "reference": "deterministic CRB",
+   "test": "ESPRIT angle error, 2 sources, 10 elements",
+   "reference": "Cram\u00e9r\u2013Rao bound",
    "threshold": "within 1 dB above threshold",
    "measured": "threshold 0 dB; max 0.92 dB",
    "pass": true
   },
   {
-   "test": "MDL source count, 10 dB, L=200",
-   "reference": "known K = 2",
+   "test": "Counting the sources (MDL), SNR 10 dB",
+   "reference": "true count K = 2",
    "threshold": "\u2265 95 % correct",
    "measured": "100.0 % (500 trials)",
    "pass": true
   },
   {
-   "test": "Phase quantization, b = 3..7 bits",
-   "reference": "peak lobe \u2248 \u22126b dB",
+   "test": "Spurious lobes from 3\u20137-bit phase shifters",
+   "reference": "\u22126 dB per bit",
    "threshold": "within 2 dB",
    "measured": "max dev 1.33 dB",
    "pass": true

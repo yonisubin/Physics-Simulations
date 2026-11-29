@@ -56,7 +56,12 @@ def main() -> None:
         net = M.DOACNN(arr.n, grid.size)
         net.load_state_dict(torch.load(wpath))
         net.eval()
+        prev = ROOT / "validation" / "ml_results.json"
         train_s = float("nan")
+        if prev.exists():  # keep the training time measured when these weights were trained
+            old = json.loads(prev.read_text())
+            if old.get("steps") == a.steps:
+                train_s = old.get("train_seconds", float("nan"))
     else:
         net = M.train(arr, cfg, grid)
         torch.save(net.state_dict(), wpath)
@@ -111,15 +116,15 @@ def main() -> None:
     (ROOT / "validation" / "ml_results.json").write_text(json.dumps(res, indent=1))
 
     fig, (a1, a2) = figure(2, 1, width=7.0, height=2.8)
-    a1.semilogy(snrs, r_cnn, marker="o", color=SERIES[4], label="CNN (learned)")
+    a1.semilogy(snrs, r_cnn, marker="o", color=SERIES[4], label="neural network (learned)")
     a1.semilogy(snrs, r_mu, marker="^", color=color("MUSIC"), label="MUSIC")
-    a1.semilogy(snrs, crb, color=REFERENCE, label="det. CRB")
-    a1.set_xlabel("SNR (dB)"); a1.set_ylabel("RMSE (deg)"); a1.set_title("RMSE vs SNR (N = 10, L = 200)")
+    a1.semilogy(snrs, crb, color=REFERENCE, label="Cramér–Rao bound")
+    a1.set_xlabel("signal-to-noise ratio (dB)"); a1.set_ylabel("rms angle error (deg)"); a1.set_title("Angle error vs SNR (10 elements)")
     a1.legend(fontsize=7)
-    a2.semilogy(cs, c_cnn, marker="o", color=SERIES[4], label="CNN (learned)")
+    a2.semilogy(cs, c_cnn, marker="o", color=SERIES[4], label="neural network (learned)")
     a2.semilogy(cs, c_mu, marker="^", color=color("MUSIC"), label="MUSIC")
-    a2.set_xlabel("|c₁| (unmodelled coupling)"); a2.set_ylabel("RMSE (deg)")
-    a2.set_title("Robustness to mutual coupling (20 dB)"); a2.legend(fontsize=7)
+    a2.set_xlabel("coupling to nearest neighbour (not modelled)"); a2.set_ylabel("rms angle error (deg)")
+    a2.set_title("Robustness to coupling (SNR 20 dB)"); a2.legend(fontsize=7)
     save(fig, FIG / "ml_doa.pdf")
 
     i20, i0, im10 = list(snrs).index(20), list(snrs).index(0), list(snrs).index(-10)

@@ -1,15 +1,15 @@
 \begin{tabular}{p{4.3cm}p{3.2cm}p{2.8cm}p{3.4cm}c}\toprule
-Test & Reference & Threshold & Measured & Pass\\\midrule
-ULA array factor, N=16, d=$\lambda$/2, $\theta_0$$\in$\{0,20,45,60\} & closed-form AF & < 0.01 dB (main lobe + 5 sidelobes) & 6.4e-12 dB & \checkmark\\
-HPBW, broadside, N=16 & 0.886 $\lambda$/(N d) & within 1 \% & 0.21 \% & \checkmark\\
-First-null width, broadside, N=16 & 2 $\lambda$/(N d) & within 1 \% & 0.26 \% & \checkmark\\
-Grating-lobe onset, N=32, d=0.7$\lambda$ & sin $\theta_0$ = $\lambda$/d - 1 & $\pm$ 0.5$^\circ$ & -0.22$^\circ$ & \checkmark\\
-Dolph--Chebyshev, N=10, -30 dB & equiripple -30 dB; scipy chebwin; published table & all sidelobes $\pm$ 0.1 dB & max dev 6.1e-07 dB & \checkmark\\
-Taylor, $\bar n$=5, -35 dB & scipy.signal.windows.taylor & weight error < 1e-6 & 1.1e-16 & \checkmark\\
-MVDR output SINR, L = 2N (N=16), 500 trials & Reed--Mallett--Brennan & $\sim$3 dB loss, within 0.5 dB & -2.66 dB (theory -2.63) & \checkmark\\
-Root-MUSIC vs MUSIC (grid 0.1$^\circ$), 50 data sets & each other & agree within grid resolution & max 0.050$^\circ$ & \checkmark\\
-MUSIC RMSE, 2 sources, N=10, L=200, 500 trials & deterministic CRB & within 1 dB above threshold & threshold -2.5 dB; max 0.82 dB & \checkmark\\
-ESPRIT RMSE, 2 sources, N=10, L=200, 500 trials & deterministic CRB & within 1 dB above threshold & threshold 0 dB; max 0.92 dB & \checkmark\\
-MDL source count, 10 dB, L=200 & known K = 2 & $\geq$ 95 \% correct & 100.0 \% (500 trials) & \checkmark\\
-Phase quantization, b = 3..7 bits & peak lobe $\approx$ -6b dB & within 2 dB & max dev 1.33 dB & \checkmark\\
+What is checked & Compared against & Pass threshold & Measured & Pass\\\midrule
+Interference pattern of a 16-element line, 4 steering angles & N-slit grating formula & < 0.01 dB (main lobe + 5 sidelobes) & 6.4e-12 dB & \checkmark\\
+Beamwidth at half power, beam straight ahead & diffraction limit 0.886 $\lambda$/(N d) & within 1 \% & 0.21 \% & \checkmark\\
+Width between first dark fringes & 2 $\lambda$/(N d) & within 1 \% & 0.26 \% & \checkmark\\
+Steering angle where a grating lobe appears (d = 0.7$\lambda$) & diffraction order: sin $\theta_0$ = $\lambda$/d - 1 & $\pm$ 0.5$^\circ$ & -0.22$^\circ$ & \checkmark\\
+Equal-ripple (Chebyshev) taper, 10 elements, -30 dB & equal ripple; independent library; published weights & all sidelobes $\pm$ 0.1 dB & max dev 6.1e-07 dB & \checkmark\\
+Taylor taper weights, -35 dB & independent library (SciPy) & weight error < 1e-6 & 1.1e-16 & \checkmark\\
+Interference-cancelling beam learned from 2N snapshots & Reed--Mallett--Brennan law & $\sim$3 dB loss, within 0.5 dB & -2.66 dB (theory -2.63) & \checkmark\\
+Root-MUSIC vs scanning MUSIC on the same data & each other & agree within grid resolution & max 0.050$^\circ$ & \checkmark\\
+MUSIC angle error, 2 sources, 10 elements & Cram\'er--Rao bound & within 1 dB above threshold & threshold -2.5 dB; max 0.82 dB & \checkmark\\
+ESPRIT angle error, 2 sources, 10 elements & Cram\'er--Rao bound & within 1 dB above threshold & threshold 0 dB; max 0.92 dB & \checkmark\\
+Counting the sources (MDL), SNR 10 dB & true count K = 2 & $\geq$ 95 \% correct & 100.0 \% (500 trials) & \checkmark\\
+Spurious lobes from 3--7-bit phase shifters & -6 dB per bit & within 2 dB & max dev 1.33 dB & \checkmark\\
 \bottomrule\end{tabular}
