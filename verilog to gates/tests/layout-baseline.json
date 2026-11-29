@@ -1,0 +1,46 @@
+{
+  "full_adder.v": {
+    "crossings": 3,
+    "wireLength": 783
+  },
+  "ripple4.v": {
+    "crossings": 24,
+    "wireLength": 7654
+  },
+  "ripple4.v (collapsed)": {
+    "crossings": 16,
+    "wireLength": 4688
+  },
+  "mux4.v": {
+    "crossings": 20,
+    "wireLength": 4509
+  },
+  "seg7.v": {
+    "crossings": 306,
+    "wireLength": 41290
+  },
+  "counter.v": {
+    "crossings": 33,
+    "wireLength": 6714
+  },
+  "traffic.v": {
+    "crossings": 132,
+    "wireLength": 26423
+  },
+  "hazard.v": {
+    "crossings": 1,
+    "wireLength": 538
+  },
+  "alu8.v": {
+    "crossings": 944,
+    "wireLength": 324201
+  },
+  "adder8.v": {
+    "crossings": 47,
+    "wireLength": 28954
+  },
+  "pipeline.v": {
+    "crossings": 257,
+    "wireLength": 110506
+  }
+}
