@@ -10,7 +10,7 @@ Reed–Mallett–Brennan law and the Cramér–Rao bound.
 |---|---|
 | Library (`arraylab`) | [`src/arraylab/`](src/arraylab), API docs in [`docs/`](docs) (MkDocs) |
 | Web app (Pyodide, runs in the browser) | [`web/`](web), deployed with GitHub Pages |
-| Technical report (12 pages) | [`report/arraylab_report.pdf`](report/arraylab_report.pdf) |
+| Technical report (18 pages, written for physicists without an RF background) | [`report/arraylab_report.pdf`](report/arraylab_report.pdf) |
 | Demo video script | [`docs/demo_script.md`](docs/demo_script.md) |
 
 ## What's inside
