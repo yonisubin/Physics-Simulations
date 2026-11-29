@@ -4,273 +4,397 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Waveguide Lab Interactive</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@500;600&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap">
 <style>
-:root{--bg:#0e1117;--panel:#161a23;--panel2:#1d2230;--ink:#e8ebf1;--muted:#9aa4b2;--accent:#ffb000;--line:#2a3140;--blue:#4ea1ff;--red:#ff5d5d;--green:#3ccf6e;--core:#2b3446;--code:#0b0e14}
-@media (prefers-color-scheme: light){:root:not([data-theme="dark"]){--bg:#f5f6f8;--panel:#ffffff;--panel2:#f1f3f7;--ink:#1b1f27;--muted:#5b6574;--accent:#b87400;--line:#dde1e7;--blue:#1f6fd1;--red:#d62728;--green:#1d9a4b;--core:#dde4ee;--code:#f1f3f7}}
-:root[data-theme="light"]{--bg:#f5f6f8;--panel:#ffffff;--panel2:#f1f3f7;--ink:#1b1f27;--muted:#5b6574;--accent:#b87400;--line:#dde1e7;--blue:#1f6fd1;--red:#d62728;--green:#1d9a4b;--core:#dde4ee;--code:#f1f3f7}
+/* Layout: a lab notebook. Each numbered part has a margin rail (number) and a
+   main column: a short lede, the live simulation as the one framed figure with
+   its controls and an instrument-style readout strip, then prose notes. */
+:root{
+  --bg:#f5f6f8; --surface:#ffffff; --ink:#15181e; --muted:#5b6370; --line:#d8dce3;
+  --core:#e2e7ef; --panel2:#eef1f5; --accent:#b8304f; --blue:#2c5f9e; --red:#b8304f; --green:#1f7a4a;
+  --code:#eef1f5; --focus:#2c5f9e;
+  --f-display:"IBM Plex Sans Condensed","Arial Narrow",system-ui,sans-serif;
+  --f-text:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#101216; --surface:#171a20; --ink:#e6e8ec; --muted:#9aa2ae; --line:#2b3039;
+  --core:#252b35; --panel2:#1d2129; --accent:#ef6b80; --blue:#7fb0ef; --red:#ef6b80; --green:#5fcf91;
+  --code:#1d2129; --focus:#7fb0ef; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#101216; --surface:#171a20; --ink:#e6e8ec; --muted:#9aa2ae; --line:#2b3039;
+  --core:#252b35; --panel2:#1d2129; --accent:#ef6b80; --blue:#7fb0ef; --red:#ef6b80; --green:#5fcf91;
+  --code:#1d2129; --focus:#7fb0ef; color-scheme:dark}
+
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
-header{padding:40px 16px 8px;max-width:1120px;margin:auto}
-h1{margin:0 0 8px;font-size:32px;line-height:1.2} h2{margin:0 0 6px;font-size:22px;line-height:1.3} h3{font-size:16px;margin:14px 0 4px}
-.lead{color:var(--muted);margin:0 0 10px;max-width:820px;font-size:17px}
-nav{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0 0}
-nav a{color:var(--ink);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:3px 12px;font-size:14px;background:var(--panel)}
-nav a:hover{border-color:var(--accent)}
-main{max-width:1120px;margin:auto;padding:0 16px 48px}
-section{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px;margin:22px 0}
-.kicker{color:var(--accent);font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase}
-.row{display:flex;gap:20px;flex-wrap:wrap;align-items:flex-start}
-.col{flex:1 1 320px;min-width:0}
-.wide{flex:2 1 520px}
-canvas{width:100%;height:auto;display:block;border-radius:8px}
+@media (prefers-reduced-motion: reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.62 var(--f-text)}
+.wrap{max-width:1180px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+a{color:var(--blue)}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+h1,h2,h3{font-family:var(--f-display);font-weight:600;text-wrap:balance;letter-spacing:-.005em}
+h1{font-size:clamp(2rem,4.2vw,3.1rem);line-height:1.08;margin:0 0 .6rem;max-width:18ch}
+h2{font-size:1.6rem;line-height:1.2;margin:0 0 .35rem}
+h3{font-size:1.02rem;margin:1.1rem 0 .3rem;font-weight:600}
+p{margin:.5rem 0}
+
+/* header */
+header.top{padding-block:clamp(28px,6vw,64px) 18px;border-bottom:1px solid var(--line)}
+.masthead{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-family:var(--f-mono);font-size:.8rem;color:var(--muted);margin-bottom:28px}
+.lede{font-size:1.1rem;color:var(--muted);max-width:62ch}
+.prereq{font-size:.92rem;color:var(--muted);max-width:66ch;margin-top:.8rem}
+#theme{font:inherit;font-family:var(--f-mono);font-size:.8rem;background:none;border:1px solid var(--line);color:var(--ink);border-radius:4px;padding:2px 10px;cursor:pointer}
+#theme:hover{border-color:var(--ink)}
+ol.route{list-style:none;padding:0;margin:26px 0 0;display:flex;flex-wrap:wrap;gap:4px 22px;counter-reset:part;font-size:.92rem}
+ol.route li{counter-increment:part}
+ol.route a{color:var(--ink);text-decoration:none;border-bottom:1px solid transparent}
+ol.route a::before{content:counter(part) " ";font-family:var(--f-mono);color:var(--accent)}
+ol.route a:hover{border-bottom-color:var(--ink)}
+
+/* parts */
+section.part{display:grid;grid-template-columns:72px minmax(0,1fr);gap:0 24px;padding-block:44px;border-bottom:1px solid var(--line)}
+.rail{font-family:var(--f-mono);color:var(--accent);font-size:2.4rem;line-height:1;padding-top:4px}
+.rail small{display:block;font-size:.72rem;color:var(--muted);margin-top:8px;line-height:1.3}
+.part .intro{max-width:66ch;color:var(--muted);margin-bottom:18px}
+@media (max-width:720px){section.part{grid-template-columns:minmax(0,1fr)}.rail{font-size:1.6rem;margin-bottom:6px}.rail small{display:none}}
+
+/* bench: framed figure + controls */
+.bench{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(250px,1fr);gap:22px;align-items:start}
+@media (max-width:860px){.bench{grid-template-columns:minmax(0,1fr)}}
+figure.fig{margin:0;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:12px}
+figure.fig canvas+canvas{margin-top:10px}
+figcaption.cap{font-size:.84rem;color:var(--muted);margin-top:8px}
+figcaption.cap b{color:var(--ink);font-family:var(--f-mono);font-weight:500}
+canvas{width:100%;max-width:100%;height:auto;display:block;border-radius:3px}
 canvas.map{background:#000;aspect-ratio:2.4/1}
-label{display:block;font-size:14px;color:var(--muted);margin:12px 0 2px}
-label .val{float:right;color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+.controls{min-width:0}
+.controls label:first-child{margin-top:0}
+label{display:block;font-size:.88rem;color:var(--muted);margin:14px 0 2px}
+label .val{float:right;color:var(--ink);font-family:var(--f-mono);font-size:.86rem;font-variant-numeric:tabular-nums}
 input[type=range]{width:100%;accent-color:var(--accent)}
-select{width:100%;background:var(--panel2);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:6px;font:inherit;font-size:14px}
-.stats{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
-.stat{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:8px 12px;min-width:118px;flex:1 1 118px}
-.stat b{display:block;font-size:19px;font-variant-numeric:tabular-nums}
-.stat span{font-size:12px;color:var(--muted)}
-.explain{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;margin-top:16px}
-.card{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-size:15px}
-.card h3{margin-top:0}
-.card ul{margin:4px 0;padding-left:20px} .card li{margin:3px 0}
-details{margin-top:12px;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 14px}
-summary{cursor:pointer;font-weight:600}
-.math{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--code);border:1px solid var(--line);border-radius:6px;padding:8px 10px;margin:8px 0;overflow-x:auto;white-space:pre;font-size:14px}
-.btns{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
-button{background:var(--panel2);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:5px 12px;cursor:pointer;font:inherit;font-size:14px}
-button.on,button:hover{border-color:var(--accent);color:var(--accent)}
-.status{font-size:13px;color:var(--muted);min-height:1.4em;margin-top:6px}
-.legend{font-size:13px;color:var(--muted);margin-top:6px}
-.legend i{display:inline-block;width:14px;height:3px;vertical-align:middle;margin:0 4px 0 10px}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
-.grid figure{margin:0;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:8px}
-.grid img{width:100%;border-radius:4px;background:#fff}
-.grid figcaption{font-size:12px;color:var(--muted);margin-top:4px;word-break:break-all}
-.toggle{position:fixed;top:12px;right:12px;z-index:5;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:4px 10px}
-.hidden{display:none}
-footer{color:var(--muted);text-align:center;font-size:13px;padding:20px}
-code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em}
+select{width:100%;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:6px 8px;font:inherit;font-size:.9rem}
+/* readout strip: instrument-style numbers, separated by hairlines */
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));margin-top:18px;border-top:1px solid var(--line)}
+.stat{padding:10px 10px 8px 0;border-bottom:1px solid var(--line)}
+.stat b{display:block;font-family:var(--f-mono);font-weight:500;font-size:1.15rem;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.stat span{font-size:.76rem;color:var(--muted);line-height:1.3;display:block}
+.status{font-size:.84rem;color:var(--muted);min-height:1.4em;margin-top:8px}
+.legend{font-size:.82rem;color:var(--muted);margin-top:8px}
+.legend i{display:inline-block;width:16px;height:2px;vertical-align:middle;margin:0 5px 0 12px}
+.legend i:first-child{margin-left:0}
+.btns{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+button{background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:4px 11px;cursor:pointer;font:inherit;font-size:.85rem}
+button.on{border-color:var(--accent);color:var(--accent)}
+button:hover{border-color:var(--ink)}
+
+/* notes: prose + a try-this list + maths */
+.notes{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(250px,1fr);gap:22px;margin-top:22px}
+@media (max-width:860px){.notes{grid-template-columns:minmax(0,1fr)}}
+.prose{max-width:66ch}
+.prose h3:first-child{margin-top:0}
+.try h3{margin-top:0}
+.try ul{list-style:none;padding:0;margin:0}
+.try li{padding:8px 0 8px 22px;border-top:1px solid var(--line);position:relative;font-size:.93rem}
+.try li::before{content:"→";position:absolute;left:0;color:var(--accent);font-family:var(--f-mono)}
+details.maths{margin-top:20px;border-top:1px solid var(--line);padding-top:10px;max-width:92ch}
+details.maths summary{cursor:pointer;font-family:var(--f-display);font-weight:600;font-size:1rem}
+.math{font-family:var(--f-mono);font-size:.84rem;background:var(--code);border-radius:4px;padding:10px 12px;margin:10px 0;overflow-x:auto;white-space:pre;line-height:1.55}
+code{font-family:var(--f-mono);font-size:.9em}
+
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px}
+.grid figure{margin:0}
+.grid img{width:100%;border:1px solid var(--line);border-radius:4px;background:#fff}
+.grid figcaption{font-size:.8rem;color:var(--muted);margin-top:4px;word-break:break-all}
+.hidden,section.part.hidden{display:none}
+#fiber_body{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+footer{color:var(--muted);font-size:.82rem;padding-block:28px 40px;font-family:var(--f-mono)}
 </style>
 </head>
 <body>
-<button class="toggle" id="theme" aria-label="toggle theme">◐ theme</button>
-<header>
-<div class="kicker">Waveguide Lab · interactive</div>
-<h1>How light is trapped and steered on a chip</h1>
-<p class="lead">Every panel below runs a real simulation in your browser. Move a slider and the computer re-solves the wave equation for light in that structure. Each panel ends with what you're looking at, what to try, and an optional box with the maths.</p>
-<p class="lead" style="font-size:15px">You'll need: waves (wavelength, interference, standing waves), Snell's law, and some calculus for the maths boxes. Lengths are in micrometres (µm, a thousandth of a millimetre). The light is infrared at λ₀ = 1.55 µm, the colour used in fibre-optic internet.</p>
-<nav>
-<a href="#tir">1 · Trapping light</a><a href="#modes">2 · Modes</a><a href="#bpm">3 · Following a beam</a><a href="#coupler">4 · Tunnelling</a>
-<a href="#mmi">5 · Splitting</a><a href="#ybranch">6 · Y-branch</a><a href="#bend">7 · Bends</a><a href="#fiber">8 · Fibres</a><a href="#media">Figures</a>
-</nav>
+<div class="wrap">
+<header class="top">
+  <div class="masthead"><span>Waveguide Lab · λ₀ = 1.55 µm · n<sub>core</sub> 1.46 / n<sub>clad</sub> 1.45</span><button id="theme" aria-label="Switch light or dark theme">theme</button></div>
+  <h1>How light is trapped and steered on a chip</h1>
+  <p class="lede">Every figure on this page is a simulation running in your browser. Move a slider and the wave equation for light in that structure is solved again on the spot.</p>
+  <p class="prereq">Written for first-year university physics: waves, interference, Snell's law, some calculus. Lengths are in micrometres (1 µm = 0.001 mm). The light is infrared at 1.55 µm, the wavelength used for fibre-optic internet.</p>
+  <ol class="route">
+    <li><a href="#tir">Trapping light</a></li><li><a href="#modes">Modes</a></li><li><a href="#bpm">Following a beam</a></li><li><a href="#coupler">Tunnelling</a></li>
+    <li><a href="#mmi">Self-imaging</a></li><li><a href="#ybranch">Y-branch</a></li><li><a href="#bend">Bends</a></li><li><a href="#fiber">Fibres</a></li>
+  </ol>
 </header>
+
 <main>
-
-<!-- =============================================================== 1 TIR -->
-<section id="tir">
-<div class="kicker">Part 1</div>
+<!-- ================================================================ 1 -->
+<section class="part" id="tir">
+<div class="rail">1<small>ray optics</small></div>
+<div>
 <h2>Trapping light: total internal reflection</h2>
-<div class="row">
-<div class="col wide"><canvas id="tir_c" width="1000" height="420"></canvas>
-<div class="legend"><i style="background:var(--accent)"></i>light ray <i style="background:var(--red)"></i>light escaping into the cladding</div></div>
-<div class="col">
-<label>ray angle to the guide axis <span class="val" id="tir_a_v"></span></label><input id="tir_a" type="range" min="0" max="60" step="0.5" value="12">
-<label>core index n<sub>core</sub> <span class="val" id="tir_n1_v"></span></label><input id="tir_n1" type="range" min="1.3" max="2.0" step="0.01" value="1.50">
-<label>cladding index n<sub>clad</sub> <span class="val" id="tir_n2_v"></span></label><input id="tir_n2" type="range" min="1.0" max="1.6" step="0.01" value="1.40">
-<div class="stats"><div class="stat"><b id="tir_crit"></b><span>critical angle (from the wall's normal)</span></div><div class="stat"><b id="tir_max"></b><span>steepest trapped ray (from the axis)</span></div>
-<div class="stat"><b id="tir_state"></b><span>status</span></div></div>
-</div></div>
-<div class="explain">
-<div class="card"><h3>What you're seeing</h3>A slab of glass (the <b>core</b>, shaded) surrounded by glass with a slightly lower refractive index (the <b>cladding</b>). A ray enters from the left. At each wall it either reflects completely, or partly escapes.</div>
-<div class="card"><h3>Try this</h3><ul><li>Raise the ray angle until light starts leaking out. That's the edge of trapping.</li><li>Move n<sub>clad</sub> towards n<sub>core</sub>. The range of trapped angles shrinks.</li><li>Real chips use n<sub>core</sub> = 1.46, n<sub>clad</sub> = 1.45: only rays within about 6° of the axis stay inside.</li></ul></div>
-<div class="card"><h3>The physics</h3>Light slows down in glass: its speed is c/n. At a boundary it bends (Snell's law). Going from a high-index to a low-index medium, beyond a <b>critical angle</b> there is no refracted ray at all. All the light reflects. That's <b>total internal reflection</b>, and it keeps light inside the core.</div>
+<p class="intro">A strip of glass with a slightly higher refractive index than its surroundings keeps light inside by reflecting it at every wall, as long as the light travels close enough to the axis.</p>
+<div class="bench">
+  <figure class="fig"><canvas id="tir_c" width="1000" height="420"></canvas>
+    <figcaption class="cap"><span class="legend"><i style="background:var(--accent)"></i>ray in the core <i style="background:var(--blue)"></i>light escaping into the cladding</span></figcaption></figure>
+  <div class="controls">
+    <label>ray angle to the axis <span class="val" id="tir_a_v"></span></label><input id="tir_a" type="range" min="0" max="60" step="0.5" value="12">
+    <label>core index n<sub>core</sub> <span class="val" id="tir_n1_v"></span></label><input id="tir_n1" type="range" min="1.3" max="2.0" step="0.01" value="1.50">
+    <label>cladding index n<sub>clad</sub> <span class="val" id="tir_n2_v"></span></label><input id="tir_n2" type="range" min="1.0" max="1.6" step="0.01" value="1.40">
+    <div class="stats"><div class="stat"><b id="tir_crit"></b><span>critical angle, from the wall's normal</span></div><div class="stat"><b id="tir_max"></b><span>steepest trapped ray, from the axis</span></div><div class="stat"><b id="tir_state"></b><span>status</span></div></div>
+  </div>
 </div>
-<details><summary>The maths</summary>
+<div class="notes">
+  <div class="prose">
+    <h3>What you're seeing</h3>
+    <p>The shaded band is the <b>core</b>; above and below is the <b>cladding</b>. A ray enters from the left. At each wall it either reflects completely or loses part of its power into the cladding, drawn in blue.</p>
+    <h3>The physics</h3>
+    <p>Light travels at c/n in a material of index n and bends at a boundary according to Snell's law. Going from high to low index, beyond the <b>critical angle</b> no refracted ray exists, so all the light reflects. This is total internal reflection, and it is what keeps light inside a fibre or a chip waveguide.</p>
+  </div>
+  <div class="try"><h3>Try this</h3><ul>
+    <li>Raise the ray angle until light starts leaking. That angle is the edge of trapping.</li>
+    <li>Move n<sub>clad</sub> towards n<sub>core</sub>: the range of trapped angles shrinks.</li>
+    <li>On a real chip (1.46 / 1.45) only rays within about 6.7° of the axis stay inside.</li></ul></div>
+</div>
+<details class="maths"><summary>The maths</summary>
 <div class="math">Snell's law:            n_core sin θ_i = n_clad sin θ_t
-Critical angle:         sin θ_c = n_clad / n_core        (θ_t would be 90°)
-Steepest trapped ray:   cos α_max = n_clad / n_core     (α = 90° − θ_i, measured from the axis)
-Numerical aperture:     NA = sin(acceptance angle in air) = √(n_core² − n_clad²)</div>
-Below the critical angle the escaping fraction is set by the Fresnel equations; the drawing uses the s-polarised reflectance R = |(n₁cos θ_i − n₂cos θ_t)/(n₁cos θ_i + n₂cos θ_t)|².
+Critical angle:         sin θ_c = n_clad / n_core          (θ_t reaches 90°)
+Steepest trapped ray:   cos α_max = n_clad / n_core        (α = 90° − θ_i, from the axis)
+Numerical aperture:     NA = √(n_core² − n_clad²)</div>
+<p>Below the critical angle the escaping fraction follows the Fresnel equations; the drawing uses the s-polarised reflectance R = |(n₁cos θ_i − n₂cos θ_t)/(n₁cos θ_i + n₂cos θ_t)|².</p>
 </details>
+</div>
 </section>
 
-<!-- =============================================================== 2 modes -->
-<section id="modes">
-<div class="kicker">Part 2</div>
+<!-- ================================================================ 2 -->
+<section class="part" id="modes">
+<div class="rail">2<small>wave optics</small></div>
+<div>
 <h2>Why only certain patterns survive: modes</h2>
-<div class="row">
-<div class="col wide"><canvas id="slabc" width="900" height="440"></canvas>
-<div class="btns" id="mode_btns"></div>
-<canvas id="wavec" class="map" width="900" height="300"></canvas>
-<div class="legend">Below: the selected mode as a wave travelling to the right (red/blue = the electric field's sign, moving crests = the wave advancing).</div></div>
-<div class="col">
-<label>core width d <span class="val" id="sw_v"></span></label><input id="sw" type="range" min="1" max="24" step="0.1" value="12">
-<label>index difference Δn = n<sub>core</sub> − n<sub>clad</sub> <span class="val" id="sd_v"></span></label><input id="sd" type="range" min="0.002" max="0.03" step="0.0005" value="0.01">
-<label>wavelength λ₀ <span class="val" id="sl_v"></span></label><input id="sl" type="range" min="0.6" max="2.0" step="0.01" value="1.55">
-<div class="stats"><div class="stat"><b id="s_V"></b><span>V-number</span></div><div class="stat"><b id="s_N"></b><span>trapped patterns (modes)</span></div>
-<div class="stat"><b id="s_n0"></b><span>effective index of mode 0</span></div></div>
-</div></div>
-<div class="explain">
-<div class="card"><h3>What you're seeing</h3>The shaded shape is the refractive index across the guide: a "well", high in the core. Each coloured curve is a <b>mode</b>, a cross-section shape of the light that travels down the guide <i>without changing</i>. It is drawn at the height of its <b>effective index</b> n<sub>eff</sub>. Notice the curves don't stop at the core edge: they fade out exponentially into the cladding (the <b>evanescent tail</b>).</div>
-<div class="card"><h3>Try this</h3><ul><li>Widen the core: new modes appear one at a time, like extra harmonics fitting on a longer guitar string.</li><li>Make the guide narrow until only one mode is left (V &lt; π/2 ≈ 1.57). Most real devices are built <b>single-mode</b>.</li><li>Shorten the wavelength: shorter waves "fit" more easily, so you get more modes.</li><li>Watch a mode near cutoff: its tails spread far into the cladding and n<sub>eff</sub> drops towards n<sub>clad</sub>.</li></ul></div>
-<div class="card"><h3>The physics</h3>Think of the zig-zagging rays from Part 1 as plane waves. Waves bouncing up and down across the core interfere with themselves, and only at certain angles do they line up after a round trip. Those angles give the modes. Across the guide, a mode is a <b>standing wave</b>; along the guide, it is a <b>travelling wave</b> moving at the phase speed c/n<sub>eff</sub>. A steeper zig-zag makes less forward progress per bounce, so the wave advances more slowly along the guide: higher modes have a lower n<sub>eff</sub>.</div>
+<p class="intro">Light is a wave, so the bouncing rays interfere with themselves. Only a few patterns, the modes, survive the round trip. Each travels down the guide without changing shape.</p>
+<div class="bench">
+  <figure class="fig"><canvas id="slabc" width="900" height="440"></canvas>
+    <div class="btns" id="mode_btns"></div>
+    <canvas id="wavec" class="map" width="900" height="300"></canvas>
+    <figcaption class="cap">Top: index profile (shaded) with each mode drawn at the height of its effective index. Bottom: the selected mode as a wave moving to the right; red and blue are the two signs of the electric field.</figcaption></figure>
+  <div class="controls">
+    <label>core width d <span class="val" id="sw_v"></span></label><input id="sw" type="range" min="1" max="24" step="0.1" value="12">
+    <label>index difference Δn <span class="val" id="sd_v"></span></label><input id="sd" type="range" min="0.002" max="0.03" step="0.0005" value="0.01">
+    <label>wavelength λ₀ <span class="val" id="sl_v"></span></label><input id="sl" type="range" min="0.6" max="2.0" step="0.01" value="1.55">
+    <div class="stats"><div class="stat"><b id="s_V"></b><span>V-number</span></div><div class="stat"><b id="s_N"></b><span>guided modes</span></div><div class="stat"><b id="s_n0"></b><span>effective index, mode 0</span></div></div>
+  </div>
 </div>
-<details><summary>The maths</summary>
-<div class="math">Wave equation at one frequency (Helmholtz):   ∇²E + k₀² n(x)² E = 0,   k₀ = 2π/λ₀
-Guess a shape that just travels:               E = ψ(x) e^{iβz}
-⇒  ψ''(x) + k₀² n(x)² ψ = β² ψ                 (an eigenvalue problem, like a standing wave on a string)
-Effective index:   n_eff = β/k₀,   n_clad &lt; n_eff &lt; n_core
-Inside the core ψ = cos(κx) or sin(κx); outside ψ ∝ e^{−γ|x|}.  Matching ψ and ψ' at the edges:
-   even modes:  γa = κa·tan(κa)        odd modes:  γa = −κa·cot(κa)        (a = d/2)
-V-number:   V = k₀ a √(n_core² − n_clad²);  number of modes = ⌈V/(π/2)⌉</div>
-This panel solves these equations exactly. The Python package solves the same problem on a grid with a sparse-matrix eigenvalue solver, agreeing to ~10⁻⁷.
+<div class="notes">
+  <div class="prose">
+    <h3>What you're seeing</h3>
+    <p>Each curve is a <b>mode</b>, a cross-section of light that keeps its shape as it travels. It sits at the height of its <b>effective index</b> n<sub>eff</sub>: the mode moves at c/n<sub>eff</sub>, a speed between those of light in the core and in the cladding. The curves do not stop at the core edge; they fade exponentially into the cladding. These <b>evanescent tails</b> make the tunnelling in part 4 possible.</p>
+    <h3>The physics</h3>
+    <p>Across the guide a mode is a standing wave; along it, a travelling wave. The picture is the same as bound states in a quantum well: the index profile plays the role of the potential, and a wider or deeper well holds more states. A steeper zig-zag makes less forward progress per bounce, so higher modes have lower n<sub>eff</sub>.</p>
+  </div>
+  <div class="try"><h3>Try this</h3><ul>
+    <li>Widen the core: modes appear one at a time, like harmonics fitting on a longer string.</li>
+    <li>Narrow it until one mode is left (V below π/2 ≈ 1.57). Most devices are built single-mode.</li>
+    <li>Shorten the wavelength: shorter waves fit more easily, so more modes appear.</li>
+    <li>Watch a mode near cutoff: its tails spread far out and n<sub>eff</sub> sinks towards n<sub>clad</sub>.</li></ul></div>
+</div>
+<details class="maths"><summary>The maths</summary>
+<div class="math">Helmholtz equation:   ∇²E + k₀² n(x)² E = 0,   k₀ = 2π/λ₀
+Travelling pattern:   E = ψ(x) e^{iβz}   ⇒   ψ''(x) + k₀² n(x)² ψ = β² ψ
+Effective index:      n_eff = β/k₀,   n_clad < n_eff < n_core
+Core ψ = cos κx or sin κx; cladding ψ ∝ e^{−γ|x|}. Matching at x = ±a:
+   even:  γa = κa·tan(κa)        odd:  γa = −κa·cot(κa)
+V-number:  V = k₀ a √(n_core² − n_clad²);  number of modes = ⌈V/(π/2)⌉</div>
+<p>This panel solves these equations exactly. The Python package solves the same problem as a sparse matrix eigenvalue problem on a grid and agrees to about 10⁻⁷.</p>
 </details>
+</div>
 </section>
 
-<!-- =============================================================== 3 BPM -->
-<section id="bpm">
-<div class="kicker">Part 3</div>
+<!-- ================================================================ 3 -->
+<section class="part" id="bpm">
+<div class="rail">3<small>beam propagation</small></div>
+<div>
 <h2>Following a beam step by step</h2>
-<div class="row">
-<div class="col wide"><canvas id="bpm_map" class="map"></canvas>
-<canvas id="bpm_cut" width="900" height="240"></canvas>
-<div class="status" id="bpm_status"></div></div>
-<div class="col">
-<label>structure</label><select id="bpm_struct"><option value="single">single-mode guide (4 µm)</option><option value="multi" selected>multimode guide (12 µm)</option><option value="free">no guide (uniform glass)</option></select>
-<label>launch</label><select id="bpm_launch"><option value="beam" selected>Gaussian beam</option><option value="mode">the guide's mode 0</option></select>
-<label>beam width <span class="val" id="bpm_w_v"></span></label><input id="bpm_w" type="range" min="1" max="8" step="0.1" value="3.5">
-<label>beam offset from centre <span class="val" id="bpm_x_v"></span></label><input id="bpm_x" type="range" min="-6" max="6" step="0.1" value="-3">
-<label>beam tilt <span class="val" id="bpm_t_v"></span></label><input id="bpm_t" type="range" min="-5" max="5" step="0.1" value="2.5">
-<label>distance simulated <span class="val" id="bpm_L_v"></span></label><input id="bpm_L" type="range" min="200" max="5000" step="100" value="3000">
-<div class="stats"><div class="stat"><b id="bpm_eta"></b><span>shape kept (overlap with launch)</span></div><div class="stat"><b id="bpm_p"></b><span>power still in window</span></div></div>
-</div></div>
-<div class="explain">
-<div class="card"><h3>What you're seeing</h3>A top view: light enters at the left and travels to the right (distance z). Brightness is the light intensity |A|². The thin blue lines are the core edges. Below is the intensity across the guide at the far end.</div>
-<div class="card"><h3>Try this</h3><ul><li><b>No guide:</b> a narrow beam spreads out (diffraction). The narrower it starts, the faster it spreads.</li><li><b>Multimode guide + tilted beam:</b> the light zig-zags like the ray in Part 1, but blurred, because it's really several modes interfering.</li><li><b>Launch "mode 0":</b> the pattern never changes, and the overlap stays at 1.000. That's what "mode" means.</li><li>Tilt the beam past ~6°: it's steeper than the trapping angle, and light leaks out.</li></ul></div>
-<div class="card"><h3>The physics</h3>The light wiggles through a full cycle every ~1 µm, but its <i>shape</i> changes over hundreds of µm. So we track only the slowly changing <b>envelope</b> A(x, z), like the envelope of an AM radio signal, taking one small step in z at a time. Each step combines two effects: <b>spreading</b> (diffraction) and <b>focusing</b> by the higher index of the core. In a mode the two balance exactly.</div>
+<p class="intro">For structures that change along their length we follow the light itself, one small step at a time. This top view shows a beam launched at the left.</p>
+<div class="bench">
+  <figure class="fig"><canvas id="bpm_map" class="map"></canvas><canvas id="bpm_cut" width="900" height="240"></canvas>
+    <figcaption class="cap">Top: intensity seen from above, light travelling left to right; thin blue lines mark the core. Bottom: the intensity across the guide at the far end. <span id="bpm_status" class="status"></span></figcaption></figure>
+  <div class="controls">
+    <label for="bpm_struct">structure</label><select id="bpm_struct"><option value="single">single-mode guide (4 µm)</option><option value="multi" selected>multimode guide (12 µm)</option><option value="free">no guide (uniform glass)</option></select>
+    <label for="bpm_launch">launch</label><select id="bpm_launch"><option value="beam" selected>Gaussian beam</option><option value="mode">the guide's mode 0</option></select>
+    <label>beam width <span class="val" id="bpm_w_v"></span></label><input id="bpm_w" type="range" min="1" max="8" step="0.1" value="3.5">
+    <label>offset from centre <span class="val" id="bpm_x_v"></span></label><input id="bpm_x" type="range" min="-6" max="6" step="0.1" value="-3">
+    <label>tilt <span class="val" id="bpm_t_v"></span></label><input id="bpm_t" type="range" min="-5" max="5" step="0.1" value="2.5">
+    <label>distance <span class="val" id="bpm_L_v"></span></label><input id="bpm_L" type="range" min="200" max="5000" step="100" value="3000">
+    <div class="stats"><div class="stat"><b id="bpm_eta"></b><span>shape kept (overlap with launch)</span></div><div class="stat"><b id="bpm_p"></b><span>power still in window</span></div></div>
+  </div>
 </div>
-<details><summary>The maths</summary>
-<div class="math">Field = envelope × fast carrier:   E(x,z) = A(x,z) e^{i k̄ z},   k̄ = k₀ n_ref
-Paraxial wave equation (slowly varying A):
-   ∂A/∂z = (i / 2k̄) [ ∂²A/∂x² + k₀²(n² − n_ref²) A ]
-             diffraction ↑          ↑ focusing by the index
-Crank–Nicolson step (unconditionally stable, conserves power):
-   (1 − iΔz H/4k̄) A_{new} = (1 + iΔz H/4k̄) A_{old},   H = d²/dx² + k₀²(n² − n_ref²)</div>
-On the grid, d²/dx² is the three-point difference, so each step is a tridiagonal solve: a few microseconds for 600 points. The window edges use Hadley's <b>transparent boundary condition</b>, so light leaves instead of bouncing back.
+<div class="notes">
+  <div class="prose">
+    <h3>The physics</h3>
+    <p>The light completes a cycle every micrometre or so, but its <i>shape</i> changes over hundreds. So we track only the slowly varying <b>envelope</b> A(x, z), the way you might follow the envelope of an AM radio signal instead of every carrier oscillation. Each step combines two effects: <b>spreading</b> by diffraction, and <b>focusing</b> by the higher index of the core. In a mode they balance exactly.</p>
+  </div>
+  <div class="try"><h3>Try this</h3><ul>
+    <li><b>No guide:</b> a narrow beam spreads quickly; a wide one barely spreads.</li>
+    <li><b>Multimode guide, tilted beam:</b> the light zig-zags like the ray in part 1, smoothed out because it is several modes interfering.</li>
+    <li><b>Launch mode 0:</b> the pattern never changes and the overlap stays 1.000.</li>
+    <li>Tilt past about 6°: the beam is steeper than the trapping angle and leaks out.</li></ul></div>
+</div>
+<details class="maths"><summary>The maths</summary>
+<div class="math">Envelope × carrier:   E(x,z) = A(x,z) e^{i k̄ z},   k̄ = k₀ n_ref
+Paraxial equation:    ∂A/∂z = (i/2k̄) [ ∂²A/∂x² + k₀²(n² − n_ref²) A ]
+                                   diffraction ↑        ↑ focusing
+Crank–Nicolson step:  (1 − iΔz H/4k̄) A_new = (1 + iΔz H/4k̄) A_old</div>
+<p>The paraxial equation is the Schrödinger equation with z in place of time. Each Crank–Nicolson step is one tridiagonal solve, a few microseconds for 600 points, and it conserves power exactly. The window edges use Hadley's transparent boundary condition, so light leaves instead of bouncing back.</p>
 </details>
+</div>
 </section>
 
-<!-- =============================================================== 4 coupler -->
-<section id="coupler">
-<div class="kicker">Part 4 · the headline result</div>
+<!-- ================================================================ 4 -->
+<section class="part" id="coupler">
+<div class="rail">4<small>the key result</small></div>
+<div>
 <h2>Light tunnelling between two guides</h2>
-<div class="row">
-<div class="col wide"><canvas id="c_map" class="map"></canvas>
-<canvas id="c_plot" width="960" height="300"></canvas>
-<div class="legend"><i style="background:var(--blue)"></i>power in launch guide <i style="background:var(--red)"></i>power in neighbour <i style="background:var(--muted)"></i>prediction from the two supermodes</div>
-<div class="status" id="c_status"></div></div>
-<div class="col">
-<label>gap between guides <span class="val" id="c_gap_v"></span></label><input id="c_gap" type="range" min="1" max="6" step="0.1" value="3">
-<label>wavelength λ₀ <span class="val" id="c_lam_v"></span></label><input id="c_lam" type="range" min="1.30" max="1.70" step="0.01" value="1.55">
-<label>width of the second guide <span class="val" id="c_w2_v"></span></label><input id="c_w2" type="range" min="3" max="5" step="0.05" value="4">
-<div class="stats"><div class="stat"><b id="c_pred"></b><span>coupling length predicted from modes</span></div><div class="stat"><b id="c_meas"></b><span>measured by the simulation</span></div>
-<div class="stat"><b id="c_diff"></b><span>difference</span></div><div class="stat"><b id="c_max"></b><span>most power ever transferred</span></div></div>
-</div></div>
-<h3 style="margin-top:20px">Inside the tunnelling: two supermodes beating</h3>
-<div class="row">
-<div class="col wide"><canvas id="beat_c" width="960" height="460"></canvas></div>
-<div class="col"><label>position along the coupler <span class="val" id="beat_z_v"></span></label><input id="beat_z" type="range" min="0" max="2" step="0.005" value="0">
-<div class="btns"><button id="beat_play">▶ play</button></div>
-<p class="legend" style="margin-top:4px">Top: the even supermode (blue) and the odd supermode (red), with the odd one slipping in phase as z grows. Bottom: their sum, which is where the light actually is.</p></div></div>
-<div class="explain">
-<div class="card"><h3>What you're seeing</h3>Two identical guides a few µm apart. Light starts in the lower one, gradually crosses to the upper one, then comes back. The distance for one full crossing is the <b>coupling length</b> L<sub>c</sub>.</div>
-<div class="card"><h3>Try this</h3><ul><li>Increase the gap by 1 µm: L<sub>c</sub> roughly <b>doubles</b>. It grows exponentially, because it depends on how much the evanescent tails overlap.</li><li>Make the second guide a different width: the light never fully crosses. The guides must be "in tune" (same n<sub>eff</sub>), like two identical pendulums joined by a spring.</li><li>Change the wavelength: L<sub>c</sub> changes a lot. That's how wavelength filters and splitters for fibre networks are built.</li></ul></div>
-<div class="card"><h3>The physics: beats</h3>Together the two guides have two shared patterns, an <b>even supermode</b> (both humps the same sign) and an <b>odd supermode</b> (opposite signs). Light in one guide is half of each. The two travel at very slightly different speeds, so they drift out of step, exactly like two tuning forks producing <b>beats</b>. After L<sub>c</sub> they are half a cycle apart and cancel in the first guide. Quantum physicists will recognise this as tunnelling between two coupled wells.</div>
+<p class="intro">Two identical guides a few micrometres apart pass light back and forth through their overlapping evanescent tails. The distance for one complete crossing is the <b>coupling length</b> L<sub>c</sub>.</p>
+<div class="bench">
+  <figure class="fig"><canvas id="c_map" class="map"></canvas><canvas id="c_plot" width="960" height="300"></canvas>
+    <figcaption class="cap"><span class="legend"><i style="background:var(--blue)"></i>power in launch guide <i style="background:var(--red)"></i>power in neighbour <i style="background:var(--muted)"></i>prediction from the two supermodes</span><span id="c_status" class="status" style="display:block"></span></figcaption></figure>
+  <div class="controls">
+    <label>gap between guides <span class="val" id="c_gap_v"></span></label><input id="c_gap" type="range" min="1" max="6" step="0.1" value="3">
+    <label>wavelength λ₀ <span class="val" id="c_lam_v"></span></label><input id="c_lam" type="range" min="1.30" max="1.70" step="0.01" value="1.55">
+    <label>width of the second guide <span class="val" id="c_w2_v"></span></label><input id="c_w2" type="range" min="3" max="5" step="0.05" value="4">
+    <div class="stats"><div class="stat"><b id="c_pred"></b><span>L<sub>c</sub> predicted from modes</span></div><div class="stat"><b id="c_meas"></b><span>L<sub>c</sub> measured by simulation</span></div><div class="stat"><b id="c_diff"></b><span>difference</span></div><div class="stat"><b id="c_max"></b><span>most power transferred</span></div></div>
+  </div>
 </div>
-<details open><summary>The maths, and why this is the key test</summary>
-<div class="math">Launch in guide 1 ≈ (ψ_even + ψ_odd)/√2.  After a distance z:
-   E(x,z) ∝ ψ_even e^{iβ_e z} + ψ_odd e^{iβ_o z} = e^{iβ_e z}[ψ_even + ψ_odd e^{−iΔβ z}],   Δβ = β_e − β_o
-Light is fully in guide 2 when Δβ z = π:
+<h3 style="margin-top:28px">Inside the tunnelling: two supermodes beating</h3>
+<div class="bench">
+  <figure class="fig"><canvas id="beat_c" width="960" height="460"></canvas>
+    <figcaption class="cap">Top: the even supermode (blue) and the odd supermode (red); the odd one slips in phase as z grows. Bottom: their sum, which is where the light actually is.</figcaption></figure>
+  <div class="controls"><label>position along the coupler <span class="val" id="beat_z_v"></span></label><input id="beat_z" type="range" min="0" max="2" step="0.005" value="0">
+    <div class="btns"><button id="beat_play">play</button></div></div>
+</div>
+<div class="notes">
+  <div class="prose">
+    <h3>The physics: beats</h3>
+    <p>The pair of guides has two shared patterns, an <b>even supermode</b> with both humps the same sign and an <b>odd supermode</b> with opposite signs. Light in one guide is half of each. The two travel at slightly different speeds, drift out of step, and produce <b>beats</b>, just like two tuning forks at slightly different pitch. After L<sub>c</sub> they are half a cycle apart and cancel in the first guide. In quantum terms, this is tunnelling between two coupled wells.</p>
+    <p>The predicted value comes from the supermodes of a single cross-section. The measured value comes from the beam simulation, which knows nothing about supermodes and simply watches where the light goes. Two unrelated calculations agree to a fraction of a percent.</p>
+  </div>
+  <div class="try"><h3>Try this</h3><ul>
+    <li>Add 1 µm of gap: L<sub>c</sub> roughly doubles, because the evanescent tails fall off exponentially.</li>
+    <li>Change the second guide's width: the light never fully crosses. The guides must be in tune, like two identical pendulums joined by a spring.</li>
+    <li>Change the wavelength: L<sub>c</sub> shifts a lot. Wavelength filters for fibre networks are built on this.</li></ul></div>
+</div>
+<details class="maths" open><summary>The maths</summary>
+<div class="math">Launch in guide 1 ≈ (ψ_even + ψ_odd)/√2.  After distance z:
+   E ∝ e^{iβ_e z} [ψ_even + ψ_odd e^{−iΔβ z}],   Δβ = β_even − β_odd
+Full transfer when Δβ z = π:
    L_c = π / (β_even − β_odd),       P₂(z) = sin²(π z / 2L_c)</div>
-The "predicted" number comes from solving for the two supermodes of a <i>single cross-section</i>. The "measured" number comes from the beam simulation, which knows nothing about supermodes and simply watches where the light goes. Two completely different calculations agree to a fraction of a percent, which is strong evidence both are right.
 </details>
+</div>
 </section>
 
-<!-- =============================================================== 5 MMI -->
-<section id="mmi">
-<div class="kicker">Part 5</div>
+<!-- ================================================================ 5 -->
+<section class="part" id="mmi">
+<div class="rail">5<small>interference</small></div>
+<div>
 <h2>Splitting light in two: self-imaging</h2>
-<div class="row">
-<div class="col wide"><canvas id="m_map" class="map"></canvas><canvas id="m_plot" width="960" height="260"></canvas><div class="status" id="m_status"></div></div>
-<div class="col">
-<label>width of the wide section <span class="val" id="m_w_v"></span></label><input id="m_w" type="range" min="12" max="32" step="1" value="20">
-<label>cut the wide section at length <span class="val" id="m_L_v"></span></label><input id="m_L" type="range" min="0" max="1000" step="1" value="500">
-<canvas id="m_bar" width="500" height="260"></canvas>
-<div class="stats"><div class="stat"><b id="m_pred"></b><span>formula 3L<sub>π</sub>/8</span></div><div class="stat"><b id="m_best"></b><span>best length found</span></div><div class="stat"><b id="m_loss"></b><span>light lost at the cut</span></div></div>
-</div></div>
-<div class="explain">
-<div class="card"><h3>What you're seeing</h3>A narrow guide feeds a wide section that fits several modes. Each mode moves at its own speed, so their interference pattern keeps changing. At special lengths the input <b>reappears</b>, as one copy or as two side by side. The bars show how much light two output guides would catch if you cut the section at the white line.</div>
-<div class="card"><h3>Try this</h3><ul><li>Slide the cut to where the bars are highest and equal: that's a 50/50 splitter.</li><li>Compare with the textbook formula 3L<sub>π</sub>/8. With this small index difference only a few modes fit, and the formula is a few % too short.</li><li>Make the section wider: the formula gets better, and the device gets much longer (length ∝ width²).</li></ul></div>
-<div class="card"><h3>The physics</h3>The propagation constants of the modes of a wide guide are almost evenly spaced in a quadratic pattern: β<sub>0</sub> − β<sub>ν</sub> ∝ ν(ν+2). So after certain distances all the relative phases line up again, a cousin of the Talbot effect in diffraction gratings. A centred input only excites the symmetric modes (ν = 0, 2, 4, …), which makes the two-fold image appear at 3L<sub>π</sub>/8.</div>
+<p class="intro">A narrow guide feeds a wide section that holds several modes. Their interference pattern keeps changing, and at special lengths the input re-forms as two side-by-side copies: a 50/50 splitter.</p>
+<div class="bench">
+  <figure class="fig"><canvas id="m_map" class="map"></canvas><canvas id="m_plot" width="960" height="260"></canvas>
+    <figcaption class="cap">Top: light in an over-long wide section. Bottom: power two output guides would collect if the section were cut at each length. <span id="m_status" class="status"></span></figcaption></figure>
+  <div class="controls">
+    <label>width of the wide section <span class="val" id="m_w_v"></span></label><input id="m_w" type="range" min="12" max="32" step="1" value="20">
+    <label>cut the section at <span class="val" id="m_L_v"></span></label><input id="m_L" type="range" min="0" max="1000" step="1" value="500">
+    <canvas id="m_bar" width="500" height="260" style="margin-top:14px"></canvas>
+    <div class="stats"><div class="stat"><b id="m_pred"></b><span>textbook length 3L<sub>π</sub>/8</span></div><div class="stat"><b id="m_best"></b><span>best length found</span></div><div class="stat"><b id="m_loss"></b><span>light lost at the cut</span></div></div>
+  </div>
 </div>
-<details><summary>The maths</summary>
-<div class="math">Beat length of the two lowest modes:  L_π = π/(β₀ − β₁) ≈ 4 n_core W_e² / (3 λ₀)
-Effective width (light leaks a little past the walls):  W_e = W + (λ₀/π)/√(n_core² − n_clad²)
-Two-fold image of a centred input at  L = 3 L_π / 8,  at positions x = ±W_e/4</div>
+<div class="notes">
+  <div class="prose">
+    <h3>The physics</h3>
+    <p>The propagation constants of a wide guide's modes are spaced in a nearly quadratic pattern, β<sub>0</sub> − β<sub>ν</sub> ∝ ν(ν+2). After certain distances all the relative phases line up again, a cousin of the Talbot effect in diffraction gratings. A centred input excites only the symmetric modes, and the two-fold image appears at 3L<sub>π</sub>/8.</p>
+    <p>With an index difference of only 0.01 the section holds just five modes, and the highest is near cutoff, where the quadratic rule breaks down. That is why the best length here is about 6% longer than the textbook formula. An exact mode-by-mode calculation agrees with the simulation.</p>
+  </div>
+  <div class="try"><h3>Try this</h3><ul>
+    <li>Slide the cut to where the bars are tallest and equal.</li>
+    <li>Compare that length with 3L<sub>π</sub>/8.</li>
+    <li>Widen the section: the formula improves, and the device grows as width².</li></ul></div>
+</div>
+<details class="maths"><summary>The maths</summary>
+<div class="math">Beat length:       L_π = π/(β₀ − β₁) ≈ 4 n_core W_e² / (3 λ₀)
+Effective width:   W_e = W + (λ₀/π)/√(n_core² − n_clad²)
+Two-fold image of a centred input at L = 3L_π/8, positions x = ±W_e/4</div>
 </details>
+</div>
 </section>
 
-<!-- =============================================================== 6 Y -->
-<section id="ybranch">
-<div class="kicker">Part 6</div>
+<!-- ================================================================ 6 -->
+<section class="part" id="ybranch">
+<div class="rail">6<small>adiabatic splitting</small></div>
+<div>
 <h2>The Y-branch: splitting by symmetry</h2>
-<div class="row">
-<div class="col wide"><canvas id="y_map" class="map"></canvas><div class="status" id="y_status"></div></div>
-<div class="col">
-<label>branch angle (each arm) <span class="val" id="y_a_v"></span></label><input id="y_a" type="range" min="0.3" max="5" step="0.1" value="1.5">
-<canvas id="y_plot" width="600" height="380"></canvas>
-<div class="stats"><div class="stat"><b id="y_loss"></b><span>light lost (dB)</span></div><div class="stat"><b id="y_split"></b><span>split between arms</span></div></div>
-</div></div>
-<div class="explain">
-<div class="card"><h3>What you're seeing</h3>One guide forks into two. By symmetry the light always splits exactly 50/50, but some light is lost at the fork. The plot collects the loss for each angle you try.</div>
-<div class="card"><h3>Try this</h3><ul><li>Sweep the angle from small to large and watch the loss curve rise.</li><li>Look at the log-scale map near the fork: the lost light radiates off at an angle.</li></ul></div>
-<div class="card"><h3>The physics</h3>The mode can't change shape instantly. A gentle fork lets it reshape gradually (<b>adiabatically</b>) into two separate humps; a sharp fork leaves a mismatch, and that light radiates away. Decibels: loss in dB = −10 log₁₀(power out / power in), so 3 dB means half lost and 0.1 dB about 2 %.</div>
+<p class="intro">A guide that forks in two splits light exactly 50/50 by symmetry, but some light is lost at the fork. The sharper the fork, the more is lost.</p>
+<div class="bench">
+  <figure class="fig"><canvas id="y_map" class="map"></canvas>
+    <figcaption class="cap">Log brightness scale, so the faint scattered light at the fork is visible. <span id="y_status" class="status"></span></figcaption></figure>
+  <div class="controls">
+    <label>branch angle, each arm <span class="val" id="y_a_v"></span></label><input id="y_a" type="range" min="0.3" max="5" step="0.1" value="1.5">
+    <canvas id="y_plot" width="600" height="380" style="margin-top:14px"></canvas>
+    <div class="stats"><div class="stat"><b id="y_loss"></b><span>light lost</span></div><div class="stat"><b id="y_split"></b><span>split between arms (%)</span></div></div>
+  </div>
+</div>
+<div class="notes">
+  <div class="prose">
+    <h3>The physics</h3>
+    <p>The light pattern can't reshape instantly. A gentle fork lets it evolve gradually, or <b>adiabatically</b>, from one hump into two; a sharp fork leaves a mismatch, and that part radiates away. Losses are given in decibels: dB = −10 log₁₀(P<sub>out</sub>/P<sub>in</sub>), so 3 dB is half the power and 0.1 dB about 2%.</p>
+  </div>
+  <div class="try"><h3>Try this</h3><ul>
+    <li>Sweep the angle and watch the loss curve rise steeply.</li>
+    <li>Look near the fork for the light radiating off at an angle.</li></ul></div>
+</div>
 </div>
 </section>
 
-<!-- =============================================================== 7 bend -->
-<section id="bend">
-<div class="kicker">Part 7</div>
+<!-- ================================================================ 7 -->
+<section class="part" id="bend">
+<div class="rail">7<small>radiation</small></div>
+<div>
 <h2>Why bent guides leak</h2>
-<div class="row">
-<div class="col wide"><canvas id="b_map" class="map"></canvas><canvas id="b_index" width="960" height="250"></canvas><div class="status" id="b_status"></div></div>
-<div class="col">
-<label>bend radius <span class="val" id="b_R_v"></span></label><input id="b_R" type="range" min="1.5" max="6" step="0.1" value="2.5">
-<canvas id="b_plot" width="600" height="380"></canvas>
-<div class="stats"><div class="stat"><b id="b_loss"></b><span>loss per mm (dB)</span></div><div class="stat"><b id="b_turn"></b><span>loss for a 90° turn (dB)</span></div></div>
-</div></div>
-<div class="explain">
-<div class="card"><h3>What you're seeing</h3>A guide curving with radius R (the outside of the bend is upwards). The map uses a <b>log scale</b> so faint leaking light shows up: the plume going up and right is light flung off the bend. Below: the bend's "equivalent" index profile.</div>
-<div class="card"><h3>Try this</h3><ul><li>Tighten the bend from 6 mm to 2 mm: the loss rises by orders of magnitude. The plot (log scale) is nearly a straight line, so the loss is exponential in R.</li><li>Watch the orange dot on the index plot (the "caustic") move towards the core as R shrinks.</li></ul></div>
-<div class="card"><h3>The physics</h3>Going round a bend, light on the outside has further to travel, so it must go faster to keep up, like runners on the outer lane. Beyond some distance it would have to exceed the speed light can have in the cladding, and it breaks away. Mathematically, a bend is the same as a <i>straight</i> guide whose index rises towards the outside: n(x)(1 + x/R). Where that tilted index exceeds n<sub>eff</sub> (the caustic), light escapes.</div>
+<p class="intro">Going round a bend, light on the outside must travel further and faster to keep up. Far enough out it can't, and it breaks away. The loss grows exponentially as the bend tightens.</p>
+<div class="bench">
+  <figure class="fig"><canvas id="b_map" class="map"></canvas><canvas id="b_index" width="960" height="250"></canvas>
+    <figcaption class="cap">Top: log brightness, outside of the bend upwards; the plume is light flung off the bend. Bottom: the bend's equivalent index profile, with the caustic marked. <span id="b_status" class="status"></span></figcaption></figure>
+  <div class="controls">
+    <label>bend radius <span class="val" id="b_R_v"></span></label><input id="b_R" type="range" min="1.5" max="6" step="0.1" value="2.5">
+    <canvas id="b_plot" width="600" height="380" style="margin-top:14px"></canvas>
+    <div class="stats"><div class="stat"><b id="b_loss"></b><span>loss per mm (dB)</span></div><div class="stat"><b id="b_turn"></b><span>loss for a 90° turn (dB)</span></div></div>
+  </div>
+</div>
+<div class="notes">
+  <div class="prose">
+    <h3>The physics</h3>
+    <p>A bend of radius R behaves exactly like a <i>straight</i> guide whose index rises towards the outside, n(x)(1 + x/R). Where that tilted index exceeds n<sub>eff</sub>, at the <b>caustic</b>, the field stops being evanescent and radiates. Light tunnels through the gap between core and caustic, so the loss falls exponentially with R, by about 18× for every extra millimetre here.</p>
+  </div>
+  <div class="try"><h3>Try this</h3><ul>
+    <li>Tighten the bend from 6 mm to 2 mm: the loss rises by orders of magnitude.</li>
+    <li>Watch the caustic on the index plot move towards the core as R shrinks.</li></ul></div>
+</div>
 </div>
 </section>
 
-<!-- =============================================================== 8 fiber -->
-<section id="fiber">
-<div class="kicker">Part 8</div>
+<!-- ================================================================ 8 -->
+<section class="part" id="fiber">
+<div class="rail">8<small>two dimensions</small></div>
+<div>
 <h2>Optical fibres: modes in two dimensions</h2>
-<p class="lead" style="font-size:15px">A fibre is a round core, so its modes are 2D patterns. Red and blue are the two signs of the field; the dashed circle is the core. The 2D solver is too heavy to run live, so these come from <code>python -m wglab demo</code>.</p>
+<p class="intro">A fibre's core is round, so its modes are 2D patterns. Red and blue are the two signs of the field; the dashed circle is the core. The 2D solver is too heavy to run live, so these come from <code>python -m wglab demo</code>.</p>
 <div class="grid" id="fiber_body"></div>
+</div>
 </section>
 
-<section id="media" class="hidden"><h2>Figures and animations from the Python package</h2><div class="grid" id="anims"></div><div class="grid" id="figs" style="margin-top:12px"></div></section>
+<section class="part hidden" id="media"><div class="rail">+</div><div><h2>Figures and animations from the Python package</h2><div class="grid" id="anims"></div><div class="grid" id="figs" style="margin-top:14px"></div></div></section>
 </main>
-<footer>Waveguide Lab __VERSION__ · built with <code>python -m wglab gallery</code> · simulations run live in your browser</footer>
+<footer>Waveguide Lab __VERSION__ · built with python -m wglab gallery · all simulations run in your browser</footer>
+</div>
 <script>
 __ENGINE__
 </script>

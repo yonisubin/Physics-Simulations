@@ -10,6 +10,8 @@ Optical fibres and photonic chips move light around in *waveguides*: strips of g
 
 You only need first-year physics: waves, interference, Snell's law and some calculus. Everything else is explained along the way. [`BACKGROUND.md`](BACKGROUND.md) tells the physics story in full, and [`SPECIFICATION.md`](SPECIFICATION.md) is the design document.
 
+For a fuller treatment, written for readers with a physics degree, read the **14-page report** [`docs/report/report.pdf`](docs/report/report.pdf) (LaTeX source alongside). It derives the slab and fibre modes, the numerical methods, supermode tunnelling, self-imaging and bend radiation, and discusses every validation result.
+
 ---
 
 ## Try it

@@ -5,6 +5,7 @@ const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).
 const LUT = DATA.lut, DIV = DATA.lut_div;
 const redraws = [];                  // functions to call when the theme changes
 const NCLAD = 1.45, NCORE = 1.46;
+const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const debounce = (fn, ms = 120) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
 
 function slider(id, fmt, onInput) {
@@ -62,7 +63,7 @@ class MapView {
     for (const m of this.marks) {
       ctx.strokeStyle = m.color; ctx.lineWidth = 1; ctx.setLineDash(m.dash || []);
       ctx.beginPath(); ctx.moveTo(m.col + 0.5, 0); ctx.lineTo(m.col + 0.5, rows); ctx.stroke();
-      if (m.label) { ctx.setLineDash([]); ctx.fillStyle = m.color; ctx.font = "10px system-ui"; ctx.fillText(m.label, m.col + 3, m.y || 11); }
+      if (m.label) { ctx.setLineDash([]); ctx.fillStyle = m.color; ctx.font = "10px 'IBM Plex Sans', system-ui, sans-serif"; ctx.fillText(m.label, m.col + 3, m.y || 11); }
     }
     ctx.setLineDash([]);
   }
@@ -82,7 +83,7 @@ function plot(cv, series, opt = {}) {
   const X = v => L + (v - x0) / (x1 - x0) * (W - L - R), Y = v => H - B - (fy(v) - y0) / (y1 - y0) * (H - T - B);
   if (opt.bands) for (const b of opt.bands) { c.fillStyle = b.color; c.fillRect(X(b.x0), T, X(b.x1) - X(b.x0), H - T - B); }
   c.strokeStyle = line; c.lineWidth = 1; c.strokeRect(L, T, W - L - R, H - T - B);
-  c.fillStyle = mut; c.font = "20px system-ui"; c.textAlign = "center";
+  c.fillStyle = mut; c.font = "20px 'IBM Plex Sans', system-ui, sans-serif"; c.textAlign = "center";
   const tick = (v, span) => Math.abs(v) < 1e-9 * span ? 0 : +v.toPrecision(3);
   for (let i = 0; i <= 4; i++) { const v = x0 + (x1 - x0) * i / 4; c.fillText(tick(v, x1 - x0), X(v), H - B + 24); }
   c.textAlign = "right";
@@ -98,7 +99,7 @@ function plot(cv, series, opt = {}) {
   c.setLineDash([]); c.restore();
   if (opt.vlines) for (const v of opt.vlines) {
     c.strokeStyle = v.color; c.setLineDash(v.dash || [6, 6]); c.lineWidth = 2; c.beginPath(); c.moveTo(X(v.x), T); c.lineTo(X(v.x), H - B); c.stroke();
-    c.setLineDash([]); if (v.label) { c.fillStyle = v.color; c.textAlign = "left"; c.font = "18px system-ui"; c.fillText(v.label, X(v.x) + 6, T + 20); }
+    c.setLineDash([]); if (v.label) { c.fillStyle = v.color; c.textAlign = "left"; c.font = "18px 'IBM Plex Sans', system-ui, sans-serif"; c.fillText(v.label, X(v.x) + 6, T + 20); }
   }
   if (opt.hlines) for (const h of opt.hlines) { c.strokeStyle = h.color; c.setLineDash(h.dash || [6, 6]); c.lineWidth = 2; c.beginPath(); c.moveTo(L, Y(h.y)); c.lineTo(W - R, Y(h.y)); c.stroke(); c.setLineDash([]); }
   return { X, Y };
@@ -135,7 +136,7 @@ const fmtUm = v => v >= 1000 ? (v / 1000).toFixed(2) + " mm" : v.toFixed(0) + " 
     c.clearRect(0, 0, W, H);
     c.fillStyle = css("--panel2"); c.fillRect(0, 0, W, H);
     c.fillStyle = css("--core"); c.fillRect(0, yt, W, yb - yt);
-    c.fillStyle = css("--muted"); c.font = "16px system-ui";
+    c.fillStyle = css("--muted"); c.font = "16px 'IBM Plex Sans', system-ui, sans-serif";
     c.fillText(`cladding, n = ${n2.toFixed(2)}`, 12, 24); c.fillText(`core, n = ${n1.toFixed(2)}`, 12, yt + 20); c.fillText(`cladding, n = ${n2.toFixed(2)}`, 12, H - 12);
     const crit = n2 < n1 ? Math.asin(n2 / n1) * 180 / Math.PI : NaN;
     $("tir_crit").textContent = Number.isFinite(crit) ? crit.toFixed(1) + "°" : "none";
@@ -157,13 +158,13 @@ const fmtUm = v => v >= 1000 ? (v / 1000).toFixed(2) + " mm" : v.toFixed(0) + " 
       if (first) {    // draw the normal and the angle of incidence
         c.strokeStyle = css("--muted"); c.setLineDash([5, 5]); c.lineWidth = 1.5;
         c.beginPath(); c.moveTo(x2, yWall - 60 * dir); c.lineTo(x2, yWall + 60 * dir); c.stroke(); c.setLineDash([]);
-        c.fillStyle = ink; c.font = "15px system-ui"; c.fillText(`θ = ${(90 - a).toFixed(1)}°`, x2 + 8, yWall - 70 * dir + (dir < 0 ? 10 : 0));
+        c.fillStyle = ink; c.font = "15px 'IBM Plex Sans', system-ui, sans-serif"; c.fillText(`θ = ${(90 - a).toFixed(1)}°`, x2 + 8, yWall - 70 * dir + (dir < 0 ? 10 : 0));
         first = false;
       }
       if (st < 1) {      // partial escape: Fresnel (s-polarised)
         const tt = Math.asin(st), r = (n1 * Math.cos(ti) - n2 * Math.cos(tt)) / (n1 * Math.cos(ti) + n2 * Math.cos(tt)), R = r * r;
         const out = amp * (1 - R), L = 400;
-        c.strokeStyle = css("--red"); c.globalAlpha = Math.max(out, 0.1); c.lineWidth = 3;
+        c.strokeStyle = css("--blue"); c.globalAlpha = Math.max(out, 0.1); c.lineWidth = 3;
         c.beginPath(); c.moveTo(x2, yWall); c.lineTo(x2 + L * Math.sin(tt), yWall + dir * L * Math.cos(tt)); c.stroke(); c.globalAlpha = 1;
         amp *= R;
       }
@@ -201,9 +202,9 @@ const modesPanel = (function () {
       c.beginPath(); c.moveTo(0, Y(md.neff)); c.lineTo(W, Y(md.neff)); c.stroke(); c.globalAlpha = 1; c.setLineDash([]);
       c.lineWidth = i === sel ? 4.5 : 2.5; c.beginPath();
       for (let px = 0; px <= W; px += 2) { const x = px / W * 2 * xr - xr, y = Y(md.neff + 0.4 * dn / Math.max(modes.length, 1.5) * field(md, a, x)); px ? c.lineTo(px, y) : c.moveTo(px, y); }
-      c.stroke(); c.fillStyle = col; c.font = "bold 20px system-ui"; c.fillText("mode " + i, 8, Y(md.neff) - 6);
+      c.stroke(); c.fillStyle = col; c.font = "bold 20px 'IBM Plex Sans', system-ui, sans-serif"; c.fillText("mode " + i, 8, Y(md.neff) - 6);
     });
-    c.fillStyle = css("--muted"); c.font = "18px system-ui";
+    c.fillStyle = css("--muted"); c.font = "18px 'IBM Plex Sans', system-ui, sans-serif";
     c.fillText("n_core = " + nco.toFixed(3), W - 170, Y(nco) - 6); c.fillText("n_clad = " + ncl.toFixed(3) + "  (below this: not trapped)", W - 390, Y(ncl) - 6);
     state = modes.length ? { md: modes[sel], a, xr, lam } : null;
   }
@@ -214,7 +215,7 @@ const modesPanel = (function () {
   new IntersectionObserver(e => { visible = e[0].isIntersecting; }).observe(wc);
   function anim(t) {
     if (visible && state) {
-      const { md, a, xr, lam } = state, beta = 2 * Math.PI / lam * md.neff, zmax = 12, ph = t / 1000 * 2 * Math.PI * 0.6;
+      const { md, a, xr, lam } = state, beta = 2 * Math.PI / lam * md.neff, zmax = 12, ph = REDUCED ? 0 : t / 1000 * 2 * Math.PI * 0.6;
       const psi = new Float64Array(WH); let pk = 0;
       for (let r = 0; r < WH; r++) { psi[r] = field(md, a, xr - (r + 0.5) / WH * 2 * xr); pk = Math.max(pk, Math.abs(psi[r])); }
       const cz = new Float64Array(WW);
@@ -226,7 +227,7 @@ const modesPanel = (function () {
       wctx.putImageData(img, 0, 0);
       wctx.strokeStyle = "rgba(0,0,0,.55)"; wctx.setLineDash([4, 4]);
       for (const xe of [a, -a]) { const y = (xr - xe) / (2 * xr) * WH; wctx.beginPath(); wctx.moveTo(0, y); wctx.lineTo(WW, y); wctx.stroke(); }
-      wctx.setLineDash([]); wctx.fillStyle = "rgba(0,0,0,.65)"; wctx.font = "10px system-ui"; wctx.fillText("12 µm of guide  →  direction of travel", 6, WH - 6);
+      wctx.setLineDash([]); wctx.fillStyle = "rgba(0,0,0,.65)"; wctx.font = "10px 'IBM Plex Sans', system-ui, sans-serif"; wctx.fillText("12 µm of guide  →  direction of travel", 6, WH - 6);
     }
     requestAnimationFrame(anim);
   }
@@ -368,7 +369,7 @@ const beat = (function () {
     void top;
   }
   slider("beat_z", () => "", draw);
-  $("beat_play").onclick = () => { playing = !playing; $("beat_play").textContent = playing ? "❚❚ pause" : "▶ play"; if (playing) tick(); };
+  $("beat_play").onclick = () => { playing = !playing; $("beat_play").textContent = playing ? "pause" : "play"; if (playing) tick(); };
   function tick() { if (!playing) return; const el = $("beat_z"); el.value = ((+el.value + 0.006) % 2).toFixed(3); draw(); requestAnimationFrame(tick); }
   redraws.push(draw);
   return { draw };
@@ -395,11 +396,11 @@ coupler.run();
     const c = $("m_bar").getContext("2d"), W = 500, H = 260; c.clearRect(0, 0, W, H);
     [[e1[k], "output 1", css("--blue")], [e2[k], "output 2", css("--red")]].forEach(([v, lab, col], j) => {
       const x = 90 + j * 200, h = v * (H - 70);
-      c.fillStyle = col; c.fillRect(x, H - 40 - h, 120, h); c.fillStyle = css("--ink"); c.font = "22px system-ui"; c.textAlign = "center";
+      c.fillStyle = col; c.fillRect(x, H - 40 - h, 120, h); c.fillStyle = css("--ink"); c.font = "22px 'IBM Plex Sans', system-ui, sans-serif"; c.textAlign = "center";
       c.fillText((100 * v).toFixed(1) + " %", x + 60, H - 48 - h); c.fillStyle = css("--muted"); c.fillText(lab, x + 60, H - 12);
     });
     c.strokeStyle = css("--muted"); c.setLineDash([6, 6]); c.beginPath(); c.moveTo(60, H - 40 - 0.5 * (H - 70)); c.lineTo(W - 20, H - 40 - 0.5 * (H - 70)); c.stroke(); c.setLineDash([]);
-    c.fillStyle = css("--muted"); c.font = "14px system-ui"; c.textAlign = "left"; c.fillText("50 %", 8, H - 44 - 0.5 * (H - 70));
+    c.fillStyle = css("--muted"); c.font = "14px 'IBM Plex Sans', system-ui, sans-serif"; c.textAlign = "left"; c.fillText("50 %", 8, H - 44 - 0.5 * (H - 70));
     $("m_loss").textContent = (-10 * Math.log10(tot[k])).toFixed(2) + " dB";
     void total;
   }
@@ -552,7 +553,7 @@ coupler.run();
 
 // theme toggle
 $("theme").addEventListener("click", () => {
-  const r = document.documentElement, dark = r.dataset.theme ? r.dataset.theme === "dark" : !matchMedia("(prefers-color-scheme: light)").matches;
+  const r = document.documentElement, dark = r.dataset.theme ? r.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
   r.dataset.theme = dark ? "light" : "dark";
   try { localStorage.setItem("wgtheme", r.dataset.theme); } catch (e) { /* storage unavailable */ }
   redraws.forEach(f => f());

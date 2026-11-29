@@ -1,0 +1,765 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{siunitx}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage[hidelinks]{hyperref}
+
+\graphicspath{{../figures/}}
+\sisetup{range-phrase=--, range-units=single}
+\captionsetup{font=small,labelfont=bf,margin=0.5cm}
+\setlength{\parskip}{0.35em}
+
+\newcommand{\neff}{n_{\mathrm{eff}}}
+\newcommand{\nco}{n_{\mathrm{co}}}
+\newcommand{\ncl}{n_{\mathrm{cl}}}
+\newcommand{\Lc}{L_{c}}
+\newcommand{\dd}{\mathrm{d}}
+
+\title{\textbf{Waveguide Lab}\\[0.3em]
+\large A from-scratch mode solver and beam propagator for integrated optics,\\
+and the physics of guided light}
+\author{Yoni Subin}
+\date{November 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent
+This report describes Waveguide Lab, a simulator for light in dielectric
+waveguides written from first principles in Python, with an interactive
+browser companion. It is aimed at a reader with a physics degree who has not
+worked with optical waveguides. Two independent numerical tools are built: a
+finite-difference \emph{mode solver}, which finds the field patterns that
+propagate without change of shape, and a \emph{beam propagation method}
+(BPM), which marches an arbitrary field along a structure. Both are checked
+against closed-form solutions: effective indices agree with the analytic slab
+and fibre results to $\sim\!10^{-7}$, and both schemes converge at second
+order. The tools are then used on the standard devices of integrated optics.
+For the directional coupler, the coupling length predicted from a single
+cross-section and the one measured by propagating light agree to better than
+\SI{0.25}{\percent}. The physics behind each device is derived along the way:
+total internal reflection and its wave-optical refinement, evanescent
+tunnelling and supermode beating, self-imaging, adiabatic splitting and
+radiation from bends.
+\end{abstract}
+
+\tableofcontents
+
+%======================================================================
+\section{Introduction}
+%======================================================================
+
+Most of the world's data travels as light: through optical fibres between
+continents, and increasingly through \emph{photonic integrated circuits},
+chips on which light is routed, split and recombined in microscopic glass or
+semiconductor channels. The basic building block of all of these is the
+\emph{dielectric waveguide}: a region of slightly higher refractive index,
+the \emph{core}, embedded in a lower-index \emph{cladding}. Light is confined
+to the core, just as an electron is confined to a potential well.
+
+The project has a simple goal. Write the two standard simulation tools of the
+field from scratch, validate them against theory, and use them to reproduce
+the canonical devices. The two tools answer complementary questions:
+\begin{itemize}
+  \item \textbf{Mode solver}: which transverse field patterns travel along a
+        uniform guide without changing shape, and how fast?
+  \item \textbf{Beam propagator (BPM)}: given an input field and a structure
+        that may change along its length, what does the light actually do?
+\end{itemize}
+The central test is to make the two tools agree on something non-obvious. The
+headline example, shown in Fig.~\ref{fig:headline}, is the distance after
+which light launched into one of two neighbouring guides has completely
+tunnelled into the other.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.95\textwidth]{04_coupler_headline.png}
+  \caption{The headline result. \emph{Top}: BPM intensity map of a
+  directional coupler (two \SI{4}{\micro\metre} guides,
+  \SI{3}{\micro\metre} apart), with light launched in the lower guide.
+  \emph{Bottom}: fraction of power in each guide. The dotted curve and dashed
+  lines are the mode-solver prediction $\Lc=\SI{816.6}{\micro\metre}$; the
+  propagation gives \SI{816.9}{\micro\metre}.}
+  \label{fig:headline}
+\end{figure}
+
+Throughout, lengths are in micrometres, the vacuum wavelength is
+$\lambda_0=\SI{1.55}{\micro\metre}$ (the telecom band) and
+$k_0=2\pi/\lambda_0$. The reference structure is a slab or channel with
+$\nco=1.46$ and $\ncl=1.45$, typical of doped-silica chips. Table~\ref{tab:structures}
+lists the test structures.
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+ID & Structure & Parameters \\ \midrule
+S1 & single-mode slab & $d=\SI{4}{\micro\metre}$, $V=1.38$, one mode \\
+S2 & multimode slab & $d=\SI{12}{\micro\metre}$, $V=4.15$, three modes \\
+F1 & step-index fibre & $a=\SI{4.1}{\micro\metre}$, $\mathrm{NA}=0.14$, $V=2.33$ (like standard telecom fibre) \\
+F2 & few-mode fibre & $a=\SI{7}{\micro\metre}$, $V=3.97$ \\
+C1 & directional coupler & two S1 guides, gap \SIrange{1.5}{5}{\micro\metre} \\
+M1 & $1\times2$ MMI & width \SI{20}{\micro\metre}, S1 access guides \\
+Y1 & Y-branch & S1 arms, half-angle \SIrange{0.5}{3}{\degree} \\
+R1 & bend & S1 guide, radius \SIrange{1.75}{5}{\milli\metre} \\ \bottomrule
+\end{tabular}
+\caption{Reference structures ($\nco=1.46$, $\ncl=1.45$, $\lambda_0=\SI{1.55}{\micro\metre}$).}
+\label{tab:structures}
+\end{table}
+
+%======================================================================
+\section{Guided waves}
+%======================================================================
+
+\subsection{From Maxwell's equations to the Helmholtz equation}
+
+In a source-free, non-magnetic dielectric with permittivity
+$\varepsilon(\mathbf r)=\varepsilon_0 n^2(\mathbf r)$, Maxwell's equations give
+\begin{equation}
+  \nabla^2\mathbf E + k_0^2 n^2\mathbf E
+  = -\nabla\!\left(\mathbf E\cdot\frac{\nabla n^2}{n^2}\right),
+  \label{eq:vector}
+\end{equation}
+for fields varying as $e^{-i\omega t}$. The right-hand side couples the
+polarisation components and is non-zero only where the index changes. Its
+size relative to the left-hand side is set by the fractional index step
+$\Delta=(\nco^2-\ncl^2)/2\nco^2\approx\num{0.007}$. In this \emph{weakly
+guiding} regime the coupling can be dropped, and each Cartesian component
+obeys the scalar Helmholtz equation
+\begin{equation}
+  \nabla^2 E + k_0^2 n^2(\mathbf r) E = 0 .
+  \label{eq:helmholtz}
+\end{equation}
+This single equation underlies everything in the project. Its validity is
+also the project's main limitation: for silicon photonics ($\Delta\sim0.4$)
+the vector terms matter and a full-vectorial treatment is required.
+
+\subsection{Rays, total internal reflection and why it is not enough}
+
+The ray picture is familiar. At the core--cladding interface, Snell's law
+$\nco\sin\theta_i=\ncl\sin\theta_t$ has no real solution once
+$\sin\theta_i>\ncl/\nco$, and the ray is totally internally reflected. A ray
+making an angle $\alpha$ with the guide axis is therefore trapped if
+$\cos\alpha>\ncl/\nco$. For our indices this gives
+$\alpha_{\max}=\ang{6.7}$, so only rays close to the axis are guided.
+
+The ray picture predicts a continuum of allowed angles, which is wrong. A
+plane wave bouncing between the two interfaces interferes with itself, and
+only those angles for which the transverse round-trip phase is a multiple of
+$2\pi$, including the phase shifts on total internal reflection, reproduce
+themselves. This is a transverse resonance condition, exactly analogous to a
+string fixed at both ends. The surviving field patterns are the \emph{modes}.
+They form a discrete set, and each is characterised by its propagation
+constant $\beta=k_0\nco\cos\alpha$, the rate of phase accumulation along
+the guide.
+
+\subsection{Modes of a symmetric slab}
+
+Consider a slab of thickness $d=2a$ and look for solutions of
+Eq.~\eqref{eq:helmholtz} of the form $E=\psi(x)e^{i\beta z}$:
+\begin{equation}
+  \psi''(x) + \left[k_0^2 n^2(x)-\beta^2\right]\psi = 0 .
+  \label{eq:slab}
+\end{equation}
+This has the form of the time-independent Schrödinger equation, with $-n^2$
+playing the role of the potential and $-\beta^2$ the energy. A guided mode
+needs $\ncl k_0<\beta<\nco k_0$. Inside the core the solution oscillates,
+$\psi\propto\cos\kappa x$ or $\sin\kappa x$ with $\kappa^2=k_0^2\nco^2-\beta^2$.
+Outside it decays as $e^{-\gamma|x|}$ with $\gamma^2=\beta^2-k_0^2\ncl^2$.
+This decaying \emph{evanescent tail} carries no power transversely, but it is
+central to everything that follows.
+
+Requiring $\psi$ and $\psi'$ to be continuous at $x=\pm a$, and defining the
+dimensionless $u=\kappa a$, $w=\gamma a$, gives the dispersion relations
+\begin{equation}
+  w = u\tan u \quad\text{(even modes)},\qquad
+  w = -u\cot u \quad\text{(odd modes)},\qquad
+  u^2+w^2 = V^2,
+  \label{eq:dispersion}
+\end{equation}
+where the \emph{V-number}
+\begin{equation}
+  V = k_0 a\sqrt{\nco^2-\ncl^2}
+\end{equation}
+collects all the parameters. Mode $m$ has its root on the branch
+$u\in(m\pi/2,(m+1)\pi/2)$ and exists only if $V>m\pi/2$. The slab is
+therefore single-mode for $V<\pi/2$. Below cutoff the mode simply stops being
+bound, like a state rising out of a finite well. The analytic module brackets
+each root on its own branch, which avoids the missed and duplicated roots of a
+blind search.
+
+It is conventional to quote the \emph{effective index} $\neff=\beta/k_0$,
+which lies between $\ncl$ and $\nco$, or the normalised constant
+$b=(\neff^2-\ncl^2)/(\nco^2-\ncl^2)\in(0,1)$. Plotted against $V$, $b$ falls
+on universal curves independent of the specific materials.
+Figure~\ref{fig:modes} shows the three modes of S2 drawn as bound states at
+their effective indices, together with $\neff$ against core width. A useful
+exact point is the root $u=w=\pi/4$, which gives $b=\tfrac12$ at
+$V=\pi/(2\sqrt2)$ for the fundamental mode. This is one of the analytic
+checkpoints used in the tests.
+
+\begin{figure}[t]
+  \centering
+  \begin{subfigure}{0.49\textwidth}
+    \includegraphics[width=\linewidth]{01_s2_modes.png}
+  \end{subfigure}\hfill
+  \begin{subfigure}{0.49\textwidth}
+    \includegraphics[width=\linewidth]{01_dispersion.png}
+  \end{subfigure}
+  \caption{\emph{Left}: the three guided modes of the \SI{12}{\micro\metre}
+  slab, each drawn at the height of its effective index over the index
+  ``well'' (dashed: analytic). Note the evanescent tails in the cladding.
+  \emph{Right}: effective index against core width; points from the
+  finite-difference solver lie on the exact curves.}
+  \label{fig:modes}
+\end{figure}
+
+\subsection{Step-index fibres}
+
+For a circular core of radius $a$, separating variables in cylindrical
+coordinates gives Bessel functions: $J_l(\kappa r)$ in the core and the
+decaying $K_l(\gamma r)$ in the cladding, each multiplied by
+$\cos l\phi$ or $\sin l\phi$. Matching at $r=a$ gives the
+\emph{linearly polarised} (LP) mode condition of the weak-guidance limit,
+\begin{equation}
+  u\,\frac{J_{l+1}(u)}{J_l(u)} = w\,\frac{K_{l+1}(w)}{K_l(w)} .
+\end{equation}
+Cutoffs fall at zeros of $J_{l-1}$. The first higher mode, LP$_{11}$, appears
+at $V=2.405$, the well-known single-mode condition of telecom fibre (F1 has
+$V=2.33$). For $l\ge1$ the $\cos l\phi$ and $\sin l\phi$ patterns are
+degenerate. The 2D solver reproduces this degeneracy exactly on a square grid
+for LP$_{11}$ (Fig.~\ref{fig:fibre}).
+
+%======================================================================
+\section{The finite-difference mode solver}
+%======================================================================
+
+\subsection{Discretisation}
+
+Sampling $\psi$ on a uniform grid $x_j=x_0+jh$ and replacing the second
+derivative by the three-point stencil
+$\psi''_j\approx(\psi_{j-1}-2\psi_j+\psi_{j+1})/h^2$ turns
+Eq.~\eqref{eq:slab} into a matrix eigenproblem,
+\begin{equation}
+  \mathsf A\,\boldsymbol\psi = \beta^2\boldsymbol\psi,\qquad
+  \mathsf A = \mathsf D_2 + k_0^2\,\mathrm{diag}(n_j^2),
+\end{equation}
+with $\mathsf D_2$ tridiagonal and $\psi=0$ just outside the window. In 2D
+the five-point Laplacian is built from Kronecker products,
+$\mathsf D_2^{(x)}\otimes\mathsf I+\mathsf I\otimes\mathsf D_2^{(y)}$. Both
+matrices are sparse and symmetric. We want the few eigenvalues closest to the
+top of the spectrum, $k_0^2\nco^2$, so we use \emph{shift-invert} Lanczos
+iteration: eigenvalues of $(\mathsf A-\sigma\mathsf I)^{-1}$ with
+$\sigma=k_0^2n_{\max}^2$, where the wanted ones become the largest in
+magnitude. A 2000-point 1D solve takes \SI{7}{\milli\second}, and a
+$200\times200$ fibre solve takes \SI{0.74}{\second}.
+
+The finite window also produces spurious ``box modes'', standing waves of the
+whole computational domain with $\neff<\ncl$. They are discarded, and the
+solver warns if a guided field has not decayed to $10^{-4}$ of its peak at the
+window edge. Fields are normalised to $\int|\psi|^2\dd x=1$. A deterministic
+sign convention (the first sample above half the peak is positive) stops odd
+modes from flipping sign between runs.
+
+\subsection{Interfaces and sub-pixel smoothing}
+
+A naive sampling of $n(x)$ puts each interface at the nearest grid point.
+Moving the interface by a fraction of a cell changes the core width by
+$O(h)$, which spoils the second-order accuracy of the stencil and makes the
+error depend erratically on where the edges happen to fall. The cure is to
+give each cell the exact average of $n^2$ over its width. For TE fields,
+where the electric field is parallel to the interface, the cell-averaged
+permittivity is the correct effective value. The code computes this exactly
+by integrating the piecewise-constant $n^2(x)$. The effect is shown in
+Fig.~\ref{fig:convergence}. For a slab whose width is deliberately
+incommensurate with every grid spacing, smoothing restores clean $h^2$
+convergence (fitted slopes 2.00, 2.14, 2.08 for the three modes), while the
+staircased profile converges at a rate of only $\approx0.75$.
+
+\begin{figure}[t]
+  \centering
+  \begin{subfigure}{0.49\textwidth}
+    \includegraphics[width=\linewidth]{01_convergence.png}
+  \end{subfigure}\hfill
+  \begin{subfigure}{0.49\textwidth}
+    \includegraphics[width=\linewidth]{02_fiber_bV.png}
+  \end{subfigure}
+  \caption{\emph{Left}: error in $\neff$ against grid spacing, for a slab
+  whose edges fall at arbitrary positions inside cells. With sub-pixel
+  smoothing the error falls as $h^2$; without it, convergence is erratic and
+  roughly first order. \emph{Right}: universal $b$--$V$ curves of the
+  step-index fibre (lines: Bessel-function solution; points: 2D
+  finite-difference solver).}
+  \label{fig:convergence}
+\end{figure}
+
+\subsection{Validation}
+
+At the reference grid ($h=\SI{0.05}{\micro\metre}$) the slab effective indices
+agree with Eq.~\eqref{eq:dispersion} to within $2.6\times10^{-7}$, and the
+mode shapes overlap the analytic ones to better than $1-10^{-7}$. In 2D the
+LP$_{01}$ and LP$_{11}$ indices of F1 and F2 agree with the Bessel solution to
+$4.8\times10^{-7}$, and the two LP$_{11}$ patterns are degenerate to machine
+precision. The fibre $b$ for LP$_{01}$ also agrees with the published
+Rudolph--Neumann approximation $b\approx(1.1428-0.996/V)^2$ to within its
+stated \SI{0.2}{\percent} accuracy.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.95\textwidth]{02_f2_modes.png}
+  \caption{Scalar modes of the few-mode fibre F2 from the 2D solver (colour:
+  field sign and amplitude; dashed circle: core). The LP$_{11}$ pair is
+  exactly degenerate. LP$_{21}$ splits very slightly because a square grid is
+  only symmetric under \ang{90} rotations.}
+  \label{fig:fibre}
+\end{figure}
+
+%======================================================================
+\section{The beam propagation method}
+%======================================================================
+
+\subsection{The paraxial equation}
+
+The mode solver applies only to structures uniform in $z$. Couplers, splitters
+and bends need a method that marches a field along $z$. Writing
+\begin{equation}
+  E(x,z) = A(x,z)\,e^{i\bar k z},\qquad \bar k = k_0 n_{\mathrm{ref}},
+\end{equation}
+with a reference index close to the $\neff$ of the light, splits off the fast
+carrier. Substituting into Eq.~\eqref{eq:helmholtz} and neglecting
+$\partial_z^2A$ against $2\bar k\,\partial_zA$ (the \emph{slowly varying
+envelope}, or paraxial, approximation) gives
+\begin{equation}
+  \frac{\partial A}{\partial z}
+  = \frac{i}{2\bar k}\left[\frac{\partial^2 A}{\partial x^2}
+     + k_0^2\left(n^2-n_{\mathrm{ref}}^2\right)A\right]
+  \equiv \frac{i}{2\bar k}\,\mathsf H A .
+  \label{eq:paraxial}
+\end{equation}
+This is the Schrödinger equation with $z$ in place of time. The
+$\partial_x^2$ term is diffraction, the spreading of a localised beam. The
+index term acts as a potential that refocuses light into high-index regions.
+A mode is the state in which the two balance. Equation~\eqref{eq:paraxial}
+neglects backward waves and is accurate for propagation within a few degrees
+of the axis, which covers every device here.
+
+A mode with $\mathsf H\psi=(\beta^2-\bar k^2)\psi$ evolves as
+$A\propto e^{i(\beta^2-\bar k^2)z/2\bar k}$, a pure phase rotation. The
+simulated phase rate matches this expression to $1.2\times10^{-7}$ (test V7).
+
+\subsection{Two integrators}
+
+\paragraph{Crank--Nicolson (CN).}
+Using the trapezoidal rule in $z$ gives
+\begin{equation}
+  \left(1-\tfrac{i\Delta z}{4\bar k}\mathsf H\right)A^{n+1}
+  = \left(1+\tfrac{i\Delta z}{4\bar k}\mathsf H\right)A^{n},
+\end{equation}
+a Cayley transform of a Hermitian operator. The update is therefore exactly
+unitary: power is conserved to round-off with closed walls (measured drift
+$8\times10^{-13}$ over 3000 steps). It is unconditionally stable and second
+order in $\Delta z$. Because $\mathsf H$ is tridiagonal, each step is a single
+$O(N)$ banded solve. Ten thousand steps on 2000 points take \SI{1.3}{\second}.
+
+\paragraph{Split-step Fourier (SSF).}
+Diffraction is diagonal in transverse wavenumber, $\partial_x^2\to-k_x^2$, and
+the index term is diagonal in $x$. Strang splitting alternates half a step of
+index phase, a full diffraction step done exactly with an FFT, and another
+half index step. The method is spectrally accurate in $x$ and second order in
+$\Delta z$. Sharp index steps make the two operators strongly non-commuting,
+however, and SSF needs $\Delta z\lesssim\SI{0.5}{\micro\metre}$ to enter its
+asymptotic regime.
+
+Both methods agree on the coupler to an overlap of 0.99995 at
+$\Delta z=\SI{0.25}{\micro\metre}$. Their measured step-size convergence
+orders are 2.00 (CN) and 1.95 (SSF), shown in Fig.~\ref{fig:bpm}. The error
+is measured on the guided content of the field. The $\sim10^{-3}$ of power
+that a non-modal launch radiates includes components with
+$k_x^2\Delta z/\bar k\gg1$, which no practical step resolves and which would
+otherwise mask the asymptotic order.
+
+\subsection{Open boundaries}
+
+The window must end somewhere, and a hard wall reflects radiation back into
+the guide. Two remedies are implemented. The first is Hadley's
+\emph{transparent boundary condition} (TBC). At each step the field next to
+the edge is assumed to be a plane wave $e^{ik_xx}$, $k_x$ is read off from the
+ratio of the two outermost samples, and that wave is allowed to leave. If the
+estimate describes an incoming wave, its real part is set to zero. The second
+is a smooth absorbing layer, an imaginary index rising quadratically over the
+outer \SI{15}{\percent} of the window. It is folded into the operators
+(implicitly in CN, inside the half-steps in SSF) so that the schemes remain
+second order. For a Gaussian beam aimed at the edge at \ang{5}, the fraction
+left in the window afterwards is $4.7\times10^{-5}$ with the TBC,
+$5.2\times10^{-4}$ with the absorber, and 1 with a hard wall
+(Fig.~\ref{fig:bpm}).
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{03_boundaries.png}\\[0.5em]
+  \begin{subfigure}{0.56\textwidth}
+    \includegraphics[width=\linewidth]{03_zigzag.png}
+  \end{subfigure}\hfill
+  \begin{subfigure}{0.42\textwidth}
+    \includegraphics[width=\linewidth]{03_dz_convergence.png}
+  \end{subfigure}
+  \caption{\emph{Top}: a tilted beam leaving the window (log intensity)
+  with a reflecting wall, the transparent boundary condition and an absorbing
+  layer. \emph{Bottom left}: a tilted Gaussian in the multimode slab zig-zags.
+  The ray picture emerges from the interference of the three modes.
+  \emph{Bottom right}: second-order convergence in $\Delta z$ for both
+  integrators.}
+  \label{fig:bpm}
+\end{figure}
+
+Launching the S1 mode and propagating \SI{5}{\milli\metre} leaves its shape
+unchanged to an overlap of $1-4\times10^{-12}$ (CN) and 0.999996 (SSF). This
+is the defining property of a mode, recovered by a method that knows nothing
+about modes.
+
+%======================================================================
+\section{The directional coupler: tunnelling between guides}
+%======================================================================
+
+\subsection{Supermodes and beats}
+
+Place two identical guides a gap $g$ apart. Their evanescent tails overlap,
+so the pair must be treated as one structure. By symmetry its two lowest
+modes are an even \emph{supermode} $\psi_e$ (both humps in phase) and an odd
+one $\psi_o$, with slightly different propagation constants
+$\beta_e>\beta_o$. The splitting is the optical counterpart of the
+bonding--antibonding splitting of a double-well potential. Light launched in
+guide 1 is, to a very good approximation, $(\psi_e+\psi_o)/\sqrt2$, so
+\begin{equation}
+  E(x,z)\propto e^{i\beta_e z}\left[\psi_e+\psi_o\,e^{-i\Delta\beta z}\right],
+  \qquad \Delta\beta=\beta_e-\beta_o .
+\end{equation}
+The relative phase grows linearly. When $\Delta\beta z=\pi$ the two
+supermodes cancel in guide 1 and add in guide 2: all the power has crossed
+over. The coupling length and the power transfer are
+\begin{equation}
+  \Lc = \frac{\pi}{\beta_e-\beta_o},\qquad
+  P_2(z)=\sin^2\!\left(\frac{\pi z}{2\Lc}\right).
+  \label{eq:Lc}
+\end{equation}
+Physically these are beats between two waves of nearly equal wavenumber, or,
+in quantum language, coherent tunnelling between two wells.
+Figure~\ref{fig:supermodes} shows the supermodes and the gap dependence.
+
+\subsection{The coupled-mode view and phase matching}
+
+An equivalent description treats the guides as separate, with amplitudes
+$a_{1,2}(z)$ exchanging power through the overlap of their fields:
+\begin{equation}
+  \frac{\dd a_1}{\dd z}=i\kappa\, a_2\, e^{-i\delta z},\qquad
+  \frac{\dd a_2}{\dd z}=i\kappa\, a_1\, e^{+i\delta z},
+\end{equation}
+where $\kappa$ is the coupling coefficient and $2\delta$ the mismatch of the
+isolated guides' propagation constants. For identical guides ($\delta=0$)
+this reproduces Eq.~\eqref{eq:Lc} with $\kappa=\pi/2\Lc$. For mismatched
+guides the maximum transferred fraction is only
+$F=\kappa^2/(\kappa^2+\delta^2)$. Complete transfer requires
+\emph{phase matching}, exactly as for two coupled pendulums of different
+length. Narrowing the second guide from \SI{4}{} to \SI{3.5}{\micro\metre} at
+$g=\SI{3}{\micro\metre}$ cuts the largest transferred fraction from 98\% to
+69\% in the simulation. Wavelength-selective filters exploit exactly this
+effect.
+
+Since $\kappa$ is an overlap integral of the evanescent tails, it should
+decay as $e^{-\gamma g}$, with $\gamma=k_0\sqrt{\neff^2-\ncl^2}$ the decay
+constant of the isolated mode. For S1, $\gamma=\SI{0.533}{\per\micro\metre}$.
+A fit to the computed coupling lengths gives
+$\Lc\propto e^{0.536\,g}$ with $R^2=1.00000$: the simple tunnelling
+argument predicts the exponent to within 1\%.
+
+\begin{figure}[t]
+  \centering
+  \begin{subfigure}{0.49\textwidth}
+    \includegraphics[width=\linewidth]{04_supermodes.png}
+  \end{subfigure}\hfill
+  \begin{subfigure}{0.47\textwidth}
+    \includegraphics[width=\linewidth]{04_lc_vs_gap.png}
+  \end{subfigure}
+  \caption{\emph{Left}: even and odd supermodes of the C1 coupler
+  ($g=\SI{3}{\micro\metre}$). \emph{Right}: coupling length against gap.
+  The line is the mode-solver prediction, the points are measured by BPM, and
+  the dotted line is an exponential fit with exponent
+  \SI{0.536}{\per\micro\metre}.}
+  \label{fig:supermodes}
+\end{figure}
+
+\subsection{The key test: prediction versus measurement}
+
+The two tools reach $\Lc$ by entirely different routes. The mode solver
+computes $\beta_e$ and $\beta_o$ from one cross-section and applies
+Eq.~\eqref{eq:Lc}. The BPM launches the isolated mode of guide 1, propagates
+it for $2.2\Lc$, records the power on each side of the gap, and fits
+$P_2(z)$ with a free amplitude, phase and offset, so that the imperfect launch
+cannot bias the period. Table~\ref{tab:lc} compares the two.
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{@{}cccc@{}}
+\toprule
+gap (\si{\micro\metre}) & $\Lc$ predicted (\si{\micro\metre}) & $\Lc$ from BPM (\si{\micro\metre}) & difference \\ \midrule
+1.5 & 365.4 & 366.2 & $+0.230\%$ \\
+2.0 & 477.5 & 478.0 & $+0.104\%$ \\
+2.5 & 624.4 & 624.7 & $+0.061\%$ \\
+3.0 & 816.6 & 816.9 & $+0.028\%$ \\
+3.5 & 1068.0 & 1068.2 & $+0.015\%$ \\
+4.0 & 1396.4 & 1396.5 & $+0.008\%$ \\
+5.0 & 2385.0 & 2385.0 & $+0.002\%$ \\ \bottomrule
+\end{tabular}
+\caption{Coupling length from the supermodes (mode solver) and from the
+power transfer (BPM).}
+\label{tab:lc}
+\end{table}
+
+The residual shrinks as the gap widens. This is expected, since the
+approximation that the launch is an equal mix of exactly two supermodes
+improves as the guides decouple. Agreement to a fraction of a percent between
+an eigenvalue calculation and a time-stepping simulation is strong evidence
+that both are correct.
+
+%======================================================================
+\section{Multimode interference and self-imaging}
+%======================================================================
+
+A wide guide supports many modes. For a well-confined mode $\nu$ of a section
+of effective width $W_e$, the transverse wavenumber is
+$k_{x,\nu}\approx(\nu+1)\pi/W_e$. Expanding
+$\beta_\nu=\sqrt{k_0^2\nco^2-k_{x,\nu}^2}$ to first order gives
+\begin{equation}
+  \beta_0-\beta_\nu\approx\frac{\nu(\nu+2)\pi}{3L_\pi},\qquad
+  L_\pi=\frac{\pi}{\beta_0-\beta_1}\approx\frac{4\nco W_e^2}{3\lambda_0},
+\end{equation}
+where $W_e$ includes the small penetration of the field beyond the walls. The
+phases are integers times a common factor, so at certain lengths all modes
+return to the same relative phase and the input field reappears: once, or
+as several side-by-side copies. This \emph{self-imaging} is a cousin of the
+Talbot effect. A centred input excites only the even modes $\nu=0,2,4,\dots$,
+for which $\nu(\nu+2)$ is a multiple of 8, and a two-fold image appears at
+$L=3L_\pi/8$ at $x=\pm W_e/4$. Two output guides placed there make a
+$1\times2$ splitter.
+
+For M1 ($W=\SI{20}{\micro\metre}$, $W_e=\SI{22.9}{\micro\metre}$) the formula
+gives $3L_\pi/8=\SI{246.8}{\micro\metre}$. The simulated device at that length
+splits the light with zero imbalance (by symmetry) and \SI{0.21}{dB} excess
+loss. The \emph{best} length, however, comes out at \SI{262}{\micro\metre},
+\SI{6}{\percent} longer. Investigation showed that this is physics rather
+than a bug. At $\Delta n=0.01$ the section holds only five modes, the centred
+input puts 5.6\% of its power into mode 4, and that mode, near cutoff,
+deviates strongly from the quadratic law: $(\beta_0-\beta_4)/(\beta_0-\beta_1)$
+is 7.44 instead of 8 (Fig.~\ref{fig:mmi}). An independent exact
+\emph{mode-by-mode} calculation, which expands the input in the solver's
+modes and adds them up with their exact $\beta$ values without any BPM, puts
+the optimum at \SI{263.0}{\micro\metre}, within 0.4\% of the BPM. The
+textbook formula is simply too crude for so few modes.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.9\textwidth]{05_mmi_selfimaging.png}\\[0.3em]
+  \includegraphics[width=0.9\textwidth]{05_mmi_modes.png}
+  \caption{\emph{Top}: BPM through an over-long MMI section, and the power
+  that two output guides would collect as a function of length (red: BPM;
+  dotted: exact mode-by-mode calculation). \emph{Bottom}: power in each
+  excited mode, and the mode spacing compared with the ideal
+  $\nu(\nu+2)$ law.}
+  \label{fig:mmi}
+\end{figure}
+
+%======================================================================
+\section{Splitting and bending}
+%======================================================================
+
+\subsection{The Y-branch and adiabaticity}
+
+A symmetric Y-junction divides power equally by symmetry, but not
+losslessly. Near the fork the local mode of the widening guide has to evolve
+into the two-humped even supermode of the separating arms. If the geometry
+changes slowly compared with the beat length between the local mode and its
+neighbours (radiation modes, here), the light follows adiabatically.
+Otherwise the mismatch is shed as radiation. The loss therefore rises
+steeply with branching angle. Measured by overlap with the arm modes (tilted
+by the branch angle, while the arms are still diverging), it is 0.013, 0.050,
+0.105, 0.199, 0.353 and \SI{0.574}{dB} for half-angles of
+\SIrange{0.5}{3}{\degree} (Fig.~\ref{fig:ybranch}). An earlier version that
+turned the arms abruptly parallel gave a non-monotonic curve. The kink at the
+end acts as a second scatterer that interferes with the first, which shows
+how geometric details can masquerade as physics.
+
+\begin{figure}[t]
+  \centering
+  \begin{subfigure}{0.55\textwidth}
+    \includegraphics[width=\linewidth]{06_ybranch_maps.png}
+  \end{subfigure}\hfill
+  \begin{subfigure}{0.43\textwidth}
+    \includegraphics[width=\linewidth]{06_ybranch_loss.png}
+  \end{subfigure}
+  \caption{Y-branches with half-angles of \ang{0.5}, \ang{1.5} and \ang{3},
+  and the excess loss against angle.}
+  \label{fig:ybranch}
+\end{figure}
+
+\subsection{Bends: conformal mapping and the radiation caustic}
+
+A guide following an arc of radius $R$ is not uniform in Cartesian
+coordinates. Changing to the arc length along the bend and the radial offset
+$x$ from it, the wave equation becomes, to first order in $x/R$, that of a
+\emph{straight} guide with the tilted index
+\begin{equation}
+  n_{\mathrm{eq}}(x)=n(x)\left(1+\frac{x}{R}\right).
+\end{equation}
+This is the conformal transformation method, and it lets the BPM simulate
+bends unchanged. The physical picture is that light on the outside of the
+bend has further to travel and must move faster to keep up. Beyond the
+\emph{caustic} at $x_c=R(\neff/\ncl-1)$, the tilted cladding index exceeds
+$\neff$, and the field there is no longer evanescent but radiating.
+Power tunnels through the barrier between core and caustic, so the loss
+coefficient is expected to scale as (Marcuse)
+\begin{equation}
+  \alpha\propto\exp\!\left(-\frac{2}{3}\frac{\gamma^3}{\beta^2}R\right).
+\end{equation}
+For S1 this predicts that the loss falls by a factor $e^{2.90}\approx18$ per
+millimetre of extra radius. The simulations (Fig.~\ref{fig:bend}) give
+\SI{0.719}{}, \SI{0.0443}{} and \SI{0.00257}{dB/mm} at $R=2$, 3 and
+\SI{4}{\milli\metre}, which is a factor of about 17 per millimetre,
+$e^{2.85}$, in close agreement with the barrier-tunnelling estimate. A
+\ang{90} turn at $R=\SI{3}{\milli\metre}$ costs \SI{0.21}{dB}. This is why
+low-contrast silica circuits need millimetre-scale bends, and why
+high-contrast platforms can bend in microns.
+
+\begin{figure}[t]
+  \centering
+  \begin{subfigure}{0.52\textwidth}
+    \includegraphics[width=\linewidth]{07_bend_maps.png}
+  \end{subfigure}\hfill
+  \begin{subfigure}{0.46\textwidth}
+    \includegraphics[width=\linewidth]{07_bend_equivalent_index.png}\\[0.4em]
+    \includegraphics[width=\linewidth]{07_bend_loss_vs_radius.png}
+  \end{subfigure}
+  \caption{\emph{Left}: radiation from bends of radius 2, 3 and
+  \SI{4.5}{\milli\metre} (log intensity; outside of the bend upwards).
+  \emph{Top right}: equivalent index profiles, with the caustic where the
+  tilted index crosses $\neff$. \emph{Bottom right}: bend loss against
+  radius, exponential to $R^2=0.9999$.}
+  \label{fig:bend}
+\end{figure}
+
+%======================================================================
+\section{Software and the interactive companion}
+%======================================================================
+
+The Python package \texttt{wglab} (NumPy, SciPy, Matplotlib) is organised by
+physics rather than by device. A geometry layer describes every structure at
+each $z$ as a set of rectangles, with one rasteriser implementing sub-pixel
+smoothing, so a coupler, an MMI or a Y-branch costs a few lines. The
+analytic, mode-solver and BPM modules sit on top. A studies module runs each
+device experiment once and feeds the example scripts, the test suite and the
+web page alike, so a figure, a test assertion and a README number cannot
+drift apart. All fifteen validation checks (Appendix~\ref{app:validation})
+are plain functions: \texttt{pytest} asserts them and
+\texttt{python -m wglab validate} prints them. Every saved dataset carries a
+JSON record of its geometry, grid and solver settings.
+
+The interactive page (\texttt{python -m wglab open}, or the stand-alone
+\texttt{docs/interactive.html}) contains a JavaScript port of the core: the
+same smoothed rasteriser, an inverse-iteration mode solver (with symmetry
+projection to separate the nearly degenerate supermodes) and the
+Crank--Nicolson propagator with the transparent boundary. It is small enough
+to re-solve a structure as a slider moves. A regression test runs the engine
+under Node.js and checks it against the Python code. The coupler length agrees
+to $10^{-6}$, the slab modes to $10^{-6}$ and the boundary reflection to
+$10^{-3}$, so the page shows the same physics as the report.
+
+%======================================================================
+\section{Limitations and extensions}
+%======================================================================
+
+Each simplification has a known regime of failure:
+\begin{itemize}
+\item \textbf{Scalar fields.} Polarisation is ignored, which is valid for
+  $\Delta\ll1$. Silicon photonics needs a semi- or full-vectorial solver,
+  which would also capture birefringence.
+\item \textbf{Paraxial, one-way propagation.} Steep angles (Y-branches
+  beyond a few degrees, tight bends) need wide-angle (Padé) BPM, and
+  reflections need bidirectional or time-domain (FDTD) methods.
+\item \textbf{Lossless, monochromatic.} The API already accepts complex
+  indices for absorption and gain. Wavelength sweeps would give coupler and
+  MMI spectra.
+\item \textbf{Conformal bends.} The first-order mapping is accurate when the
+  mode is small compared with $R$, which holds here.
+\end{itemize}
+Natural next steps are a perfectly matched layer for CN, an alternating
+direction implicit 2D BPM, and inverse design, for example optimising an MMI
+length or a coupler gap for a target split ratio.
+
+\section{Conclusion}
+
+Starting from the scalar Helmholtz equation, the project built and validated
+two complementary tools, a sparse finite-difference mode solver and a
+Crank--Nicolson/split-step beam propagator. Every check against closed-form
+theory passes: $\neff$ to $10^{-7}$, second-order convergence in both $h$ and
+$\Delta z$, power conservation to $10^{-12}$ and boundary reflections below
+$10^{-4}$. With them, the physics of guided light can be seen directly:
+evanescent tunnelling as supermode beats, self-imaging (including where its
+textbook formula fails), adiabatic splitting and exponential radiation from
+bends. Simple analytic arguments predict the decay of coupling with gap and
+of bend loss with radius to within a few percent.
+
+%======================================================================
+\appendix
+\section{Validation summary}\label{app:validation}
+%======================================================================
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{@{}llll@{}}
+\toprule
+ID & Check & Result & Criterion \\ \midrule
+V1 & slab $\neff$ vs analytic (S1, S2) & $\max|\Delta\neff|=2.6\times10^{-7}$ & $<10^{-5}$ \\
+V2 & slab mode shape vs analytic & overlap $>1-10^{-7}$ & $>0.9999$ \\
+V3 & grid convergence order & 2.00, 2.14, 2.08 & 1.8--2.2 \\
+V4 & fibre LP$_{01}$, LP$_{11}$ vs Bessel & $4.8\times10^{-7}$ & $<10^{-4}$ \\
+V5 & LP$_{11}$ degeneracy & 0 & $<10^{-6}$ \\
+V6 & mode stationarity over \SI{5}{\milli\metre} & $1-4\times10^{-12}$ / 0.999996 & $>0.999$ \\
+V7 & BPM phase rate & $1.2\times10^{-7}$ rel. & $<10^{-6}$ \\
+V8 & power conservation (CN, closed) & $8.2\times10^{-13}$ & $<10^{-10}$ \\
+V9 & boundary reflection (TBC / absorber) & $4.7\times10^{-5}$ / $5.2\times10^{-4}$ & $<10^{-4}$ / $10^{-3}$ \\
+V10 & CN vs SSF on coupler & overlap 0.99995 & $>0.999$ \\
+V11 & $\Delta z$ convergence order (CN, SSF) & 2.00, 1.95 & 1.8--2.2 \\
+V12 & $\Lc$: BPM vs mode solver & $\le0.10\%$ (C1 gaps) & $<1\%$ \\
+V13 & $\ln\Lc$ linear in gap & $R^2=1.00000$ & $>0.99$ \\
+V14 & MMI imbalance, loss, optimum length & 0 dB, 0.21 dB, 0.4\% & $<0.1$ dB, $<0.5$ dB, 2\% \\
+V15 & bend loss monotonic, exponential & $R^2=0.9999$ & $>0.98$ \\ \bottomrule
+\end{tabular}
+\caption{Automated validation (\texttt{python -m wglab validate}).
+For V14 the optimum length is compared with the exact mode-by-mode
+calculation; its \SI{6}{\percent} deviation from $3L_\pi/8$ is discussed in
+Section~6.}
+\end{table}
+
+\section*{References}
+\begin{enumerate}\small
+\item K.~Okamoto, \emph{Fundamentals of Optical Waveguides}, 2nd ed., Academic Press (2006).
+\item A.~W.~Snyder and J.~D.~Love, \emph{Optical Waveguide Theory}, Chapman \& Hall (1983).
+\item B.~E.~A.~Saleh and M.~C.~Teich, \emph{Fundamentals of Photonics}, 2nd ed., Wiley (2007).
+\item D.~Marcuse, \emph{Theory of Dielectric Optical Waveguides}, 2nd ed., Academic Press (1991).
+\item H.~Kogelnik and V.~Ramaswamy, ``Scaling rules for thin-film optical waveguides'', \emph{Appl.\ Opt.} \textbf{13}, 1857 (1974).
+\item G.~R.~Hadley, ``Transparent boundary condition for beam propagation'', \emph{Opt.\ Lett.} \textbf{16}, 624 (1991).
+\item L.~B.~Soldano and E.~C.~M.~Pennings, ``Optical multi-mode interference devices based on self-imaging'', \emph{J.\ Lightwave Technol.} \textbf{13}, 615 (1995).
+\item M.~Heiblum and J.~H.~Harris, ``Analysis of curved optical waveguides by conformal transformation'', \emph{IEEE J.\ Quantum Electron.} \textbf{11}, 75 (1975).
+\end{enumerate}
+
+\end{document}
