@@ -43,13 +43,13 @@
 \maketitle
 
 \begin{abstract}
-A phased array is a set of small antennas whose outputs are added with chosen phase shifts. It is
-the radio-frequency version of a diffraction grating whose slits can be reprogrammed electronically.
+A phased array is a set of small antennas whose outputs are added with chosen phase shifts; combining them this way is called \emph{beamforming}. It is
+the radio-frequency (RF) version of a diffraction grating whose slits can be reprogrammed electronically.
 This report explains the physics of phased arrays from first principles: superposition,
 path differences, Fourier optics and a little linear algebra. It then describes \emph{ArrayLab}, a
 simulation library I wrote from scratch, and tests every algorithm in it against an independent
 theoretical prediction. The ideal interference pattern agrees with the textbook formula to
-\AFMaxErr~dB (round-off level). The two best direction-finding methods come within
+\AFMaxErr~dB (round-off level). The model-based direction-finding methods (MUSIC, ESPRIT and the adaptive Capon method) come within
 1~dB of the fundamental statistical limit on measurement precision, the Cram\'er--Rao bound, once
 the signal is strong enough. All \NGates{} planned checks pass. The report also measures how
 each method fails: closely spaced or echoing sources, too little data, hardware imperfections,
@@ -119,10 +119,10 @@ difference
 \begin{equation}
   \Delta\varphi = k\,d\sin\theta,\qquad k = \frac{2\pi}{\lambda}.
 \end{equation}
-This is Young's double slit read in reverse. Adding the two signals gives a maximum when
+This is Young's double slit read in reverse. (As engineers do, we write $j=\sqrt{-1}$ and treat each wave as a complex phasor $e^{j\varphi}$.) Adding the two signals gives a maximum when
 $\Delta\varphi$ is a multiple of $2\pi$ and a zero when it is an odd multiple of $\pi$. The key
 feature of a phased array is that we can \emph{add our own phase shift} to one element before
-summing. That shifts where the maximum falls, so we decide which direction is bright.
+summing, with an electronically controlled component called a \term{phase shifter}. That shifts where the maximum falls, so we decide which direction is bright.
 
 \begin{figure}[htbp]\centering
 \begin{tikzpicture}[>=Stealth,scale=1.05]
@@ -162,7 +162,7 @@ geometric series of $N$ phasors:
   |AF(\theta)| = \left|\frac{\sin(N\psi/2)}{\sin(\psi/2)}\right| .
 \label{eq:grating}
 \end{equation}
-(We follow the engineering convention $j=\sqrt{-1}$.) This is exactly the $N$-slit grating
+This is exactly the $N$-slit grating
 formula. Engineers call it the \term{array factor} (AF), and its features have familiar optical
 names:
 \begin{itemize}
@@ -180,7 +180,7 @@ first sidelobe of a uniform array sits at $-13.3$~dB. A field amplitude ratio $r
 $20\log_{10} r$~dB, because power goes as amplitude squared.
 
 \subsection{The steering vector: a direction's phase fingerprint}
-For elements at arbitrary positions $\mathbf{p}_n$, a plane wave from direction $\hat{\mathbf u}$ gives
+For elements at arbitrary positions $\mathbf{p}_n$ ($n=1,\dots,N$; on a line, $\mathbf p_n=(x_n,0,0)$), a plane wave from direction $\hat{\mathbf u}$ gives
 element $n$ the phase $k\,\mathbf p_n\!\cdot\hat{\mathbf u}$. The list of these phase factors,
 \begin{equation}
   \va(\theta) = \big[\,e^{\,jk\,\mathbf p_1\cdot\hat{\mathbf u}},\ \dots,\ e^{\,jk\,\mathbf p_N\cdot\hat{\mathbf u}}\,\big],
@@ -199,7 +199,7 @@ $\theta_0$ picks up, so all phasors align there and the beam points at $\theta_0
 
 \subsection{Two more facts from optics}
 \textbf{The pattern is a Fourier transform.} As a function of $\sin\theta$, the far-field pattern is
-the Fourier transform of the weights across the aperture. This is Fraunhofer diffraction, and it is
+the Fourier transform of the weights across the aperture. This is Fraunhofer diffraction~\cite{goodman}, and it is
 the most useful mental model in this report: change the aperture and the pattern changes through
 its Fourier transform.
 
@@ -255,7 +255,7 @@ to \AFMaxErr~dB. That is a fractional difference of about $10^{-12}$, i.e.\ floa
 \caption{\textbf{Top:} the computed interference pattern (lines) lies exactly on the textbook grating
 formula (circles), for a beam pointed straight ahead ($0^\circ$) and steered to $45^\circ$.
 \textbf{Bottom:} the size of the disagreement on a logarithmic scale. It is about $10^{-12}$~dB,
-far below the 0.01~dB requirement (dashed line).}
+far below the 0.01~dB requirement (dashed line). Each steering angle's points cover only its main beam and first five sidelobes, which is why they occupy different stretches of the axis.}
 \label{fig:af}
 \end{figure}
 
@@ -283,15 +283,15 @@ $m=\pm1$ orders land at real angles. You then get extra, full-strength beams, ca
 the wavefront in space, and half-wavelength spacing is the spatial Nyquist rate. For a beam steered to
 $\theta_0$ the first extra order appears once $d>\lambda/(1+|\sin\theta_0|)$. For $d=0.7\lambda$ this
 predicts that steering beyond $\theta_0=\GratingPred^\circ$ brings in a grating lobe. Sweeping the
-steering angle in $0.02^\circ$ steps, a second full-strength beam first appears at
-\GratingOnset$^\circ$ (Fig.~\ref{fig:scan}, right).
+steering angle in $0.02^\circ$ steps, a second beam within 0.1~dB of full strength first appears at
+\GratingOnset$^\circ$ (Fig.~\ref{fig:scan}, right), slightly \emph{before} the prediction. That is expected: the extra order has a finite width, so its top reaches the edge of visible space ($\theta=-90^\circ$) just before its exact peak does.
 
 \begin{figure}[htbp]\centering
 \includegraphics[width=0.49\linewidth]{scan_beamwidth.pdf}\hfill
 \includegraphics[width=0.49\linewidth]{grating_lobes.pdf}
-\caption{\textbf{Left:} steering widens the beam, exactly following the foreshortening law
-$1/\cos\theta_0$ (dashed). \textbf{Right:} an array with elements $0.7\lambda$ apart, steered just below
-(blue) and just above (orange) the predicted limit. Above it, a second full-strength beam (a higher
+\caption{\textbf{Left:} steering widens the half-power beamwidth (HPBW), exactly following the foreshortening law
+$1/\cos\theta_0$ (dashed). \textbf{Right:} an array with elements $0.7\lambda$ apart, steered $8^\circ$ below
+(blue) and $8^\circ$ above (orange) the predicted limit of $25.4^\circ$. Above it, a second full-strength beam (a higher
 diffraction order) enters on the far left.}
 \label{fig:scan}
 \end{figure}
@@ -300,20 +300,20 @@ diffraction order) enters on the far left.}
 weights make a rectangular aperture, whose Fourier transform is a sinc with $-13.3$~dB ripples.
 The optical fix is \emph{apodization}: give the edge elements smaller amplitudes than the centre
 ones, so the aperture fades out smoothly and its Fourier transform has weaker ripples. Engineers
-call the amplitude profile a \term{taper} and use the same windows as spectral analysis
+call the amplitude profile a \term{taper}; the profiles are the same ``window functions'' used to suppress ringing when Fourier-analysing a finite record of data
 (Fig.~\ref{fig:tapers}, Table~\ref{tab:tapers}):
 \begin{itemize}
 \item \term{Hamming} and \term{Hann} are raised-cosine profiles.
-\item \term{Taylor} keeps the first few sidelobes at a chosen level and lets the rest decay.
+\item \term{Taylor} keeps the first $\bar n-1$ sidelobes near a chosen level and lets the rest decay ($\bar n$ is a small design integer; we use $\bar n=5$).
 \item \term{Dolph--Chebyshev} makes \emph{all} sidelobes exactly equal. For a given sidelobe level it
 gives the narrowest possible beam.
 \end{itemize}
-The trade-off is unavoidable, by the Fourier uncertainty principle. Shrinking the effective
+Within a family of tapers the trade-off is unavoidable, by the Fourier uncertainty principle. Shrinking the effective
 aperture lowers the sidelobes but widens the beam and wastes some of the array. The fraction still
 used is the \term{taper efficiency} $\eta_t=|\sum w_n|^2/(N\sum|w_n|^2)$. ArrayLab computes the
 Chebyshev weights by evaluating the target pattern (a Chebyshev polynomial) and inverse-Fourier
 transforming it. For 10 elements at $-30$~dB every sidelobe comes out within \ChebDev~dB of $-30$~dB,
-and the weights match an independent library to \ChebScipy{} and a published table (0.2575, 0.4300,
+and the weights match an independent library to \ChebScipy{} and a published table~\cite{balanis} (0.2575, 0.4300,
 0.6692, 0.8780, 1) to four decimals. The Taylor weights match the independent library to \TaylorErr.
 
 \begin{table}[htbp]\centering\small
@@ -326,15 +326,15 @@ used, and $\Delta D$ the loss in peak beam strength compared with equal weights.
 
 \begin{figure}[htbp]\centering
 \includegraphics[width=\figw]{tapers.pdf}
-\caption{The same 32-element array with five amplitude profiles. Lower sidelobes always come with a
-wider main beam (compare where each curve first drops, near $\theta=0$). Only $0$--$90^\circ$ is
+\caption{The same 32-element array with five amplitude profiles. Every taper has lower sidelobes and a
+wider main beam than uniform weights (compare where each curve first drops, near $\theta=0$); different families sit at different points of the trade-off (here Hamming beats Hann on both counts). Only $0$--$90^\circ$ is
 shown, since the patterns are symmetric.}
 \label{fig:tapers}
 \end{figure}
 
 \paragraph{Element patterns, dark fringes on demand, and 2D arrays.}
 Figure~\ref{fig:misc} (top left) shows pattern multiplication. The array factor is the same, but a
-directional element (a patch antenna or a dipole) suppresses directions where the element itself
+directional element (a flat ``patch'' antenna, modelled by a $\cos^{1.5}\theta$ pattern that is strongest straight ahead, or a dipole rod lying along the array, which is blind along its own axis) suppresses directions where the element itself
 radiates weakly. A useful single number is the \term{directivity}: how much stronger the beam is in
 its best direction than an isotropic source radiating the same total power. ArrayLab computes it by
 integrating the power over the sphere. For isotropic elements it uses an exact closed form instead,
@@ -344,9 +344,9 @@ We can also place dark fringes deliberately. To null a direction $\theta_J$, Arr
 the weight vector its component along the steering vector of $\theta_J$. This is an orthogonal
 projection, the same operation as subtracting a vector's component along an axis. The weights that
 remain give exactly zero response toward $\theta_J$ (\NullDepth~dB, i.e.\ zero to numerical precision),
-and the rest of the pattern changes as little as possible (Fig.~\ref{fig:misc}, top right).
+and the rest of the pattern changes as little as possible: the projection is the smallest change to the weights, and by Parseval's theorem that is also the smallest change to the pattern averaged over $\sin\theta$ (Fig.~\ref{fig:misc}, top right).
 
-A flat 2D grid of elements works the same way in two angles. Plotted against the direction cosines
+A flat 2D grid of elements works the same way in two angles. Describing a direction by its angle $\theta$ from broadside and its azimuth $\phi$ around the broadside axis, and plotting against the direction cosines
 $u=\sin\theta\cos\phi$ and $v=\sin\theta\sin\phi$, its pattern is literally the 2D Fourier transform of
 the weight grid, so ArrayLab computes it with a fast Fourier transform (Fig.~\ref{fig:misc}, bottom).
 That keeps the interactive web version fast: a 64-element pattern is recomputed in under 20~ms.
@@ -355,7 +355,7 @@ That keeps the interactive web version fast: a 64-element pattern is recomputed 
 \includegraphics[width=0.49\linewidth]{elements.pdf}\hfill
 \includegraphics[width=0.49\linewidth]{null_steering.pdf}\\[2pt]
 \includegraphics[width=0.42\linewidth]{ura_uv.pdf}
-\caption{\textbf{Top left:} the same array factor (grey) multiplied by two different element patterns.
+\caption{\textbf{Top left:} the same array factor (grey) multiplied by two different element patterns: both suppress the wide-angle sidelobes, where a single element radiates weakly.
 \textbf{Top right:} adding exact dark fringes at two chosen angles (dotted lines) while keeping the main beam.
 \textbf{Bottom:} an $8\times8$ grid steered up and to the right, seen in the $(u,v)$ plane. The bright
 spot is the beam; the cross-shaped ripples are the sidelobes of the two 1D apertures.}
@@ -366,7 +366,7 @@ spot is the beam; the cross-shaped ripples are the sidelobes of the two 1D apert
 Beamwidth is the diffraction limit $\lambda/D$. Spacing above $\lambda/2$ lets higher diffraction
 orders (grating lobes) into view when the beam is steered. Tapering is apodization: lower sidelobes
 are paid for with a wider beam. All of these effects match their optical predictions in ArrayLab to
-well within 1\,\%.
+within 1\,\%.
 \end{keyidea}
 
 %=====================================================================
@@ -381,7 +381,7 @@ This task is called \term{direction-of-arrival (DOA) estimation}.
 
 \subsection{What the array measures}
 Each element records a voltage. We sample all $N$ elements simultaneously and call the resulting list of
-$N$ complex numbers a \term{snapshot}. We take $L$ snapshots, say $L=200$, so each experiment is a
+$N$ complex numbers a \term{snapshot}. We take $L$ snapshots, say $L=200$ (and, unless stated otherwise, use half-wavelength spacing), so each experiment is a
 set of repeated noisy measurements of the same scene. With $K$ sources, snapshot $t$ is
 \begin{equation}
   \vx(t) = \sum_{k=1}^{K} \va(\theta_k)\,s_k(t) \;+\; \mathbf n(t),
@@ -395,7 +395,7 @@ between elements. These are collected in the \term{covariance matrix}
 \begin{equation}
   \hat\mR = \frac1L\sum_{t=1}^{L}\vx(t)\vx^H(t),\qquad \hat R_{mn} = \big\langle x_m x_n^*\big\rangle .
 \end{equation}
-Physically this is the spatial coherence matrix of the field, the quantity measured in van Cittert--Zernike
+The hat marks an estimate from $L$ snapshots ($\mR$ without a hat is the exact, infinite-data matrix) and $\langle\cdot\rangle$ is the average over snapshots. Physically this is the spatial coherence matrix of the field, the quantity measured in van Cittert--Zernike
 interferometry. The phase of $\hat R_{mn}$ records the path difference between elements $m$ and $n$, and it
 persists over time even though the signals themselves fluctuate.
 
@@ -405,18 +405,18 @@ mark sources. This \term{Bartlett} (beam-scanning) method is simple and robust, 
 diffraction. Two sources closer than about a beamwidth merge into one blob, just as two stars closer than a
 telescope's resolution limit do (Fig.~\ref{fig:spectra}, left). A refinement called \term{Capon}
 adapts the listening beam to suppress everything except the direction being examined, and resolves
-somewhat better.
+much better; it is the adaptive beamformer of Sec.~\ref{sec:mvdr}, scanned over all directions.
 
 \subsection{Method 2: MUSIC, beating the diffraction limit with a model}
 The covariance matrix is Hermitian, so it has real eigenvalues and orthogonal eigenvectors. If the data really
-are $K$ plane waves plus independent noise, the eigenvectors split cleanly into two groups:
+are $K$ uncorrelated plane waves plus independent noise of power $\sigma^2$, the exact matrix is $\mR=\sum_k P_k\,\va(\theta_k)\va^H(\theta_k)+\sigma^2\mathbf I$. Noise adds $\sigma^2$ to \emph{every} eigenvalue, while each source adds its power $P_k$ only along its own steering vector, so the eigenvectors split cleanly into two groups:
 \begin{itemize}
 \item a $K$-dimensional \term{signal subspace} with large eigenvalues, spanned by the true steering vectors
 $\va(\theta_1),\dots,\va(\theta_K)$;
 \item an $(N-K)$-dimensional \term{noise subspace} with small eigenvalues, which is orthogonal to every true
 steering vector.
 \end{itemize}
-\term{MUSIC} (MUltiple SIgnal Classification) scans all angles and asks one geometric question: is this
+\term{MUSIC}~\cite{schmidt} (MUltiple SIgnal Classification) scans all angles and asks one geometric question: is this
 direction's steering vector orthogonal to the noise subspace? With $\mathbf E_n$ the matrix of noise
 eigenvectors, it plots
 \begin{equation}
@@ -426,8 +426,7 @@ eigenvectors, it plots
 which shoots up at the true directions. MUSIC does not form an image, so it is not limited by the beamwidth.
 Instead it fits a model, ``exactly $K$ plane waves plus white noise'', and the model is what sharpens the
 answer. The price is fragility. When the SNR is low, the snapshots are few, or the model is wrong, it fails
-abruptly. \term{Root-MUSIC} solves the same problem by finding the roots of a polynomial instead of scanning
-a grid of angles.
+abruptly. \term{Root-MUSIC} avoids the scan: for equally spaced elements $a_n=z^n$ with $z=e^{jkd\sin\theta}$, so $\|\mathbf E_n^H\va\|^2$ is a polynomial in $z$ whose roots nearest the unit circle give the angles.
 
 \begin{figure}[htbp]\centering
 \begin{tikzpicture}[scale=1.15,>=Stealth]
@@ -448,23 +447,19 @@ In reality the space is $N$-dimensional and complex.}
 \end{figure}
 
 \subsection{Method 3: ESPRIT, measuring a rotation}
-Take two identical sub-arrays shifted by a known distance $\Delta$, for instance elements 1--9 and 2--10. Every
+ESPRIT~\cite{roy} takes two identical sub-arrays shifted by a known distance $\Delta$, for instance elements 1--9 and 2--10. Every
 source's signal at the second sub-array equals its signal at the first, multiplied by the phase factor
-$e^{\,jk\Delta\sin\theta}$. \term{ESPRIT} estimates these rotation factors directly from the signal
-subspace in one linear-algebra step (an eigenvalue problem) and reads the angles off their phases. No
-scanning is needed.
+$e^{\,jk\Delta\sin\theta}$. \term{ESPRIT} (estimation of signal parameters via rotational invariance) uses this: the signal subspaces of the two sub-arrays are spanned by the same steering vectors up to those factors, so a small $K\times K$ matrix $\Psi$ maps one onto the other. Its eigenvalues are the factors $e^{jk\Delta\sin\theta_k}$, and the angles follow from their phases, with no scanning.
 
 \subsection{The best possible precision: the Cram\'er--Rao bound}
-How well could \emph{any} method do? For an unbiased estimator, the variance is bounded below by the
-inverse of the Fisher information in the data. This is the \term{Cram\'er--Rao bound (CRB)}, and it plays
-the role a fundamental measurement limit plays in physics. For a single source on a uniform line array
+How well could \emph{any} method do? Statistics gives a sharp answer. The \term{Fisher information} measures how strongly the probability of the observed data changes when the unknown parameter changes: if a small change of $\theta$ makes the data look very different, the data carry a lot of information about $\theta$. For any \emph{unbiased} estimator (one that is right on average), the variance cannot be smaller than one over the Fisher information. This is the \term{Cram\'er--Rao bound (CRB)}~\cite{stoica}; it plays the role a fundamental measurement limit plays in physics, and is the classical cousin of the quantum Cram\'er--Rao bound of precision metrology. It comes in two versions, depending on whether the source signals are treated as fixed unknowns (``deterministic'') or as random (``stochastic''). They coincide at high SNR; every pass/fail check uses the deterministic one, which is the lower and therefore stricter. For a single source on a uniform line array
 it takes the transparent form
 \begin{equation}
   \mathrm{var}(\hat\theta)\;\ge\;\frac{6}{L\cdot\mathrm{SNR}\cdot (kd\cos\theta)^2\, N(N^2-1)} .
 \end{equation}
 Precision improves with more snapshots ($1/L$), more SNR, and above all a larger aperture
 (about $1/N^3$). It worsens toward endfire through the same foreshortening factor $\cos\theta$. ArrayLab
-evaluates the general multi-source bound and reproduces this closed form to $10^{-9}$.
+evaluates the general multi-source bound and reproduces this closed form to a relative precision of $10^{-9}$.
 
 \subsection{Results: how close do the methods get?}
 Figure~\ref{fig:rmse} shows the root-mean-square (rms) angle error, $\sqrt{\langle(\hat\theta-\theta)^2\rangle}$, versus SNR. The array has 10 elements,
@@ -476,7 +471,8 @@ error follows the bound. We define the threshold SNR as the lowest SNR from whic
 \begin{itemize}
 \item \textbf{MUSIC and Root-MUSIC} reach the bound from \ThrMUSIC~dB SNR upward, staying within
 \ExcessMUSIC~dB of it.
-\item \textbf{ESPRIT} reaches it from \ThrESPRIT~dB upward, within \ExcessESPRIT~dB.
+\item \textbf{ESPRIT}, in the improved form described below, reaches it from \ThrESPRIT~dB upward, within \ExcessESPRIT~dB. With 500 trials the Monte Carlo uncertainty is about $\pm0.3$~dB, so this pass is genuine but not by a wide margin.
+\item \textbf{Capon} also reaches the bound for these well-separated sources; its weakness (Fig.~\ref{fig:lsep}) is closely spaced sources.
 \item \textbf{Beam scanning (Bartlett)} never does. Each source's broad beam pulls on the other's peak,
 which biases the answer, and the bias does not shrink with SNR.
 \end{itemize}
@@ -485,8 +481,8 @@ The two root-finding and scanning versions of MUSIC agree to \RootDiff$^\circ$, 
 \begin{figure}[htbp]\centering
 \includegraphics[width=\figw]{rmse_snr.pdf}
 \caption{Angle error versus signal strength, against the Cram\'er--Rao bound (solid black: deterministic
-form; dashed: stochastic form, which treats the signals as random). Above about 0~dB, MUSIC, Root-MUSIC and
-ESPRIT (lines overlapping) lie on the bound. Bartlett levels off because it is biased. Pink, labelled ``shift 1'': textbook ESPRIT,
+form, used for all checks; dashed grey: stochastic form). Above about 0~dB, MUSIC, Root-MUSIC and
+ESPRIT (lines overlapping) lie on the bound. Bartlett levels off because it is biased. Purple ``ESPRIT'' is the improved version; pink, labelled ``shift 1'', is textbook ESPRIT,
 which stays a constant factor above the bound (see text).}
 \label{fig:rmse}
 \end{figure}
@@ -499,21 +495,20 @@ the Cram\'er--Rao bound, in dB (1~dB = 26\,\% more variance). A dash means the m
 \end{table}
 
 \paragraph{A finding about ESPRIT.} The textbook version of ESPRIT compares sub-arrays shifted by one element.
-It stays \ExcessESPRITone~dB above the bound even at high SNR, and the gap grows with array size (0.1~dB for
+It stays \ExcessESPRITone~dB above the bound, an inefficiency known from theory~\cite{rao}, even at high SNR, and the gap grows with array size (0.1~dB for
 4 elements, 1.6~dB for 6). The phase difference between neighbouring elements is a short ``ruler''; a longer
 baseline measures the same angle with a larger phase and hence less relative error, as in a longer-baseline
-interferometer. ArrayLab shifts the sub-arrays by about $N/3$ elements instead. That phase wraps around $2\pi$
-several times, so the unambiguous one-element estimate is used to pick the right wrap. This brings ESPRIT within
+interferometer. ArrayLab shifts the sub-arrays by about $N/3$ elements instead. That phase can exceed $\pm\pi$ and wrap around, so on its own it is ambiguous; the one-element estimate (coarse but never wrapped) picks the right multiple of $2\pi$, and the long baseline then supplies the precision. This brings ESPRIT within
 1~dB of the bound.
 
 \paragraph{More data, closer sources, and counting sources.} Above threshold, the error falls as
 $1/\sqrt L$, exactly like the bound (Fig.~\ref{fig:lsep}, left). Moving the two sources together
 (Fig.~\ref{fig:lsep}, right), beam scanning fails first, at roughly a beamwidth ($\approx10^\circ$), then Capon,
 and MUSIC and ESPRIT last, at a few degrees. MUSIC also needs to know $K$, the number of sources. ArrayLab
-estimates it with \term{MDL} (minimum description length), a model-selection rule from information theory
+estimates it with \term{MDL}~\cite{wax} (minimum description length), a model-selection rule from information theory
 that balances how well $K$ sources explain the eigenvalues against the cost of extra parameters. With
 10~dB SNR it counts correctly in \MDLcorrect\,\% of 500 trials (Fig.~\ref{fig:mdl}). An alternative rule,
-AIC, works at lower SNR but sometimes over-counts.
+AIC (the Akaike information criterion), penalizes extra parameters less: it detects weak sources at lower SNR but sometimes over-counts.
 
 \begin{figure}[htbp]\centering
 \includegraphics[width=\figw]{rmse_L_sep.pdf}
@@ -527,7 +522,7 @@ marks one beamwidth; MUSIC and ESPRIT keep separating the sources well below it.
 \includegraphics[width=0.49\linewidth]{doa_spectra.pdf}\hfill
 \includegraphics[width=0.49\linewidth]{coherent.pdf}
 \caption{\textbf{Left:} two sources $6^\circ$ apart (dotted), closer than the $\approx10^\circ$ beamwidth. Beam
-scanning (blue) shows a single blob; MUSIC (green) shows two sharp peaks. \textbf{Right:} two
+scanning (blue) shows a single blob, Capon (orange) just separates them, and MUSIC (green) shows two sharp, deep peaks. Curves are normalized method outputs, not powers. \textbf{Right:} two
 \emph{coherent} sources (a signal and its echo). Plain MUSIC (grey) loses them. After spatial smoothing (blue,
 orange) the peaks return at the right angles.}
 \label{fig:spectra}
@@ -537,7 +532,7 @@ orange) the peaks return at the right angles.}
 \emph{coherent}, i.e.\ perfectly correlated copies. Two coherent sources then contribute only one
 dimension to the signal subspace, so the geometric picture of Fig.~\ref{fig:music} collapses and MUSIC
 misplaces them by \CohPlain$^\circ$. \term{Spatial smoothing} fixes this by averaging the covariance matrices
-of several overlapping sub-arrays. Each shifted sub-array sees the two sources with a different relative phase,
+of several overlapping sub-arrays (``forward'' smoothing; ``forward--backward'' smoothing also includes the same sub-arrays read in reverse order, doubling the number of distinct views). Each shifted sub-array sees the two sources with a different relative phase,
 which decorrelates them, in the same way that averaging over positions washes out a fixed interference pattern.
 The error drops to \CohFB$^\circ$, at the price of a slightly smaller effective aperture.
 
@@ -556,14 +551,14 @@ are smoothed first.
 \end{keyidea}
 
 %=====================================================================
-\section{Cancelling interference}
+\section{Cancelling interference}\label{sec:mvdr}
 \begin{question}
 \textbf{The question.} A wanted signal (the \term{target}) arrives from a known direction, together with
 strong unwanted signals from unknown directions (\term{interferers}, or \term{jammers} when deliberate). Can
 the array automatically place dark fringes on the interferers?
 \end{question}
 
-The \term{MVDR} beamformer (minimum variance distortionless response, also called Capon's beamformer) does this.
+The \term{MVDR} beamformer~\cite{vantrees} (minimum variance distortionless response, also called Capon's beamformer) does this.
 It chooses the weights that \emph{minimize the total output power, subject to keeping exactly unit gain toward
 the target}. The target's contribution is pinned by that constraint, so the only way to lower the output is to
 cancel everything else, and dark fringes form on the interferers by themselves. The solution, from a Lagrange
@@ -577,14 +572,14 @@ Fig.~\ref{fig:mvdr} (top left) two interferers 30~dB stronger than the noise are
 Quality is measured by the \term{SINR}, the signal-to-interference-plus-noise ratio at the output.
 
 \paragraph{How much data is enough?} $\mR$ must be estimated from $L$ snapshots, and the estimation error costs
-some SINR. Reed, Mallett and Brennan showed that the average remaining fraction is exactly $(L+2-N)/(L+1)$. With
+some SINR. Reed, Mallett and Brennan~\cite{rmb} showed that the average remaining fraction is exactly $(L+2-N)/(L+1)$. With
 $L=2N$ snapshots, about half the ideal SINR is lost (about $-3$~dB). For $N=16$ and $L=32$, 500 simulated trials
 give \RMBloss~dB against the predicted \RMBtheory~dB, and the whole curve matches (Fig.~\ref{fig:mvdr}, top right).
 
 \paragraph{Where it breaks: cancelling the target itself.} If the target is already present while the weights
 are being learned, MVDR cannot tell it apart from an interferer. Any small mismatch between the assumed and actual
 steering vector, including the statistical error in $\hat\mR$, lets the beamformer meet its constraint on paper
-while partly cancelling the real target. At 10~dB SNR and $L=64$ the loss grows from \CancelClean~dB to
+while partly cancelling the real target: since the true target's steering vector differs slightly from the assumed $\va_s$, a dark fringe can sit on the true target while the gain toward $\va_s$ stays exactly 1. At 10~dB SNR and $L=64$ the loss grows from \CancelClean~dB to
 \CancelDirty~dB. The standard remedy is regularization: adding a constant to the diagonal of $\hat\mR$
 (\term{diagonal loading}) limits how sharply the beamformer can null close to its look direction. It brings the
 loss back to \CancelLoaded~dB (Fig.~\ref{fig:mvdr}, bottom).
@@ -593,7 +588,7 @@ loss back to \CancelLoaded~dB (Fig.~\ref{fig:mvdr}, bottom).
 \includegraphics[width=0.49\linewidth]{mvdr_pattern.pdf}\hfill
 \includegraphics[width=0.49\linewidth]{rmb.pdf}\\[2pt]
 \includegraphics[width=0.49\linewidth]{cancellation.pdf}
-\caption{\textbf{Top left:} a fixed beam (grey) versus MVDR (blue), which has carved deep dark fringes on the two
+\caption{\textbf{Top left:} a fixed beam with equal weights (grey) versus MVDR (blue), which has carved deep dark fringes on the two
 interferers (dotted). \textbf{Top right:} SINR lost because $\mR$ is estimated from only $L$ snapshots; simulation
 (dots) against the exact Reed--Mallett--Brennan law (dashed). \textbf{Bottom:} the self-cancellation problem.
 With the target in the learning data, performance collapses (dotted line); regularization recovers about 10~dB.}
@@ -610,27 +605,32 @@ learning data unless the solution is regularized.
 \section{Imperfect hardware}
 \begin{question}
 \textbf{The question.} Interference depends on phase, and phase is fragile: at 2.4~GHz an extra centimetre of
-cable shifts it by $29^\circ$. What do realistic errors do to the fringes?
+free-space path shifts it by $29^\circ$, and more inside a cable, where the wave travels more slowly. What do realistic errors do to the fringes?
 \end{question}
 
 \paragraph{Random errors: a grating with irregular slits.} If each element's gain and phase are slightly off at
 random, the deep dark fringes fill in and a floor of scattered power appears, just as an irregular grating scatters
-light between its orders. The average floor relative to the beam is the error variance times $\sum w_n^2/(\sum w_n)^2$,
-so it falls as $1/N$. For 0.5~dB and $5^\circ$ errors on 32 elements this predicts \FloorTheory~dB; 200 random
-draws give \FloorMC~dB (Fig.~\ref{fig:imp}, top left). Low-sidelobe designs are therefore limited by
-calibration, not by the taper. Calibration means measuring the errors with a known reference transmitter. The
-dominant eigenvector of the reference's covariance equals (element errors)~$\times$~(known steering vector), so
-the errors can be read off (worst error \CalGainErr). With $1$~dB and $20^\circ$ errors, MUSIC's angle error is
+light between its orders. The average floor relative to the beam is $\sigma^2\sum w_n^2/(\sum w_n)^2$, where
+$\sigma^2$ is the total error variance (fractional amplitude variance plus phase variance in rad$^2$), so it falls
+as $1/N$. For rms errors of 0.5~dB and $5^\circ$ on a 32-element array with a $-40$~dB taper, this predicts
+\FloorTheory~dB; 200 random draws give \FloorMC~dB (Fig.~\ref{fig:imp}, top left). Low-sidelobe designs are
+therefore limited by how well the hardware is matched, not by the taper.
+
+\paragraph{Calibration.} The cure is to measure the errors with a known reference transmitter. With only that
+source present, the covariance matrix has one dominant eigenvector, and it equals (element errors)$\,\times\,$(the
+known steering vector of the reference), so dividing out the steering vector reveals each element's error (here to
+within \CalGainErr{} in relative amplitude). With 1~dB and $20^\circ$ rms errors, MUSIC's angle error is
 \CalBefore$^\circ$ before calibration and \CalAfter$^\circ$ after, which is the bound (\CalCRB$^\circ$).
 
 \paragraph{Rounded phases: a periodic error is itself a grating.} Real phase shifters offer only $2^b$ settings
-(``$b$ bits''), so commanded phases are rounded. Along a steered array the rounding error forms a periodic
-sawtooth, and a periodic modulation of a grating creates new diffraction orders. These spurious
-\term{quantization lobes} have a predicted peak of about $2^{-2b}$, i.e.\ $-6$~dB per bit. The measured peaks agree
-to within 2~dB for 3 to 7 bits (Table~\ref{tab:quant}). For unlucky steering angles they can be about 4~dB higher,
-because several harmonics of the sampled sawtooth land on the same direction. The remedy is \term{dithering}: a
-fixed, known random phase offset per element keeps the same error size but destroys its periodicity. The coherent
-lobes then become a diffuse floor (Fig.~\ref{fig:quant}).
+(``$b$ bits''), so commanded phases are rounded to steps of $2\pi/2^b$. Along a steered array the rounding error is
+a periodic sawtooth of peak $\pi/2^b$, and a periodic modulation of a grating creates new diffraction orders. The
+sawtooth's first Fourier harmonic has amplitude of about $1/2^b$, so these spurious \term{quantization lobes}~\cite{mailloux} carry
+about $2^{-2b}$ of the beam's power, i.e.\ $-6$~dB per bit. The measured peaks agree to within 2~dB for 3 to
+7 bits (Table~\ref{tab:quant}). For unlucky steering angles they can be about 4~dB higher, because several
+harmonics of the sampled sawtooth land on the same direction. The remedy is \term{dithering}: a fixed, known
+random phase offset per element keeps the same error size but destroys its periodicity, so the coherent lobes
+become a diffuse floor (Fig.~\ref{fig:quant}).
 
 \begin{table}[htbp]\centering\small
 \input{generated/quant_table.tex}
@@ -642,21 +642,22 @@ the result with dithering.}
 
 \begin{figure}[htbp]\centering
 \includegraphics[width=\figw]{quantization.pdf}
-\caption{\textbf{Left:} spurious-lobe level versus bits, following the $-6$~dB-per-bit rule (dashed); dithering
-(orange) lowers it further. \textbf{Right:} a 3-bit example plotted against $u-u_0$ (sine of the angle from
-the beam). Without dither (blue), sharp extra diffraction orders appear; with dither (orange) they dissolve into
+\caption{\textbf{Left:} strongest spurious lobe versus bits. Blue: the clean periodic case, following the $-6$~dB-per-bit rule (dashed). Yellow: the worst steering angle. Orange: with dithering, where no coherent lobe remains and only the highest point of the diffuse floor is shown. \textbf{Right:} a 3-bit example plotted against $\sin\theta-\sin\theta_0$, the natural Fourier variable of the aperture. Without dither (blue), sharp extra diffraction orders appear; with dither (orange) they dissolve into
 a floor.}
 \label{fig:quant}
 \end{figure}
 
-\paragraph{Missing slits, neighbours that talk, misplaced elements.} Losing 10\,\% of the elements at random
-raises the largest sidelobe of a $-35$~dB design to \FailTenPSLL~dB and costs \FailTenD~dB of peak strength.
-Neighbouring antennas also re-radiate part of what they receive, so each element's output is mixed with its
-neighbours'. This \term{mutual coupling} distorts the phase fingerprints that MUSIC relies on and produces a
-systematic error (\CouplingBias$^\circ$ for 30\,\% nearest-neighbour coupling) that no amount of extra data
-removes. Once the coupling has been measured, it can be undone exactly (Fig.~\ref{fig:imp}, bottom left).
-Elements misplaced by a random $0.05\lambda$ (6~mm here) raise MUSIC's error to \PosFive$^\circ$, against
-\PosCRB$^\circ$ for a perfect array.
+\paragraph{Missing slits.} Losing 10\,\% of the elements at random raises the largest sidelobe of a $-35$~dB
+design to \FailTenPSLL~dB and changes the peak beam strength by \FailTenD~dB (Fig.~\ref{fig:imp}, top right).
+
+\paragraph{Neighbours that talk.} Neighbouring antennas re-radiate part of what they receive, so each element's
+output is mixed with its neighbours'. This \term{mutual coupling} distorts the phase fingerprints MUSIC relies on and
+produces a systematic error (up to \CouplingBias$^\circ$ on one source for 30\,\% nearest-neighbour coupling, with
+500 snapshots) that no amount of extra data removes. Once the coupling has been measured it can be undone exactly
+(Fig.~\ref{fig:imp}, bottom left).
+
+\paragraph{Misplaced elements.} Elements displaced by a random $0.05\lambda$ (6~mm here) raise MUSIC's error to
+\PosFive$^\circ$, against \PosCRB$^\circ$ for a perfect array (Fig.~\ref{fig:imp}, bottom right).
 
 \begin{figure}[htbp]\centering
 \includegraphics[width=0.49\linewidth]{errors_floor.pdf}\hfill
@@ -686,10 +687,10 @@ occupies a band of frequencies?
 A phase shifter applies a fixed phase, designed for the centre frequency $f_0$. At another frequency $f$ the
 phasors line up where $f\sin\theta=f_0\sin\theta_0$, so the beam moves with frequency. This is called
 \term{beam squint}, and it is the same dispersion that makes a grating spread white light into colours. The
-alternative is to delay each element's signal by the actual travel-time difference, $\tau_n = x_n\sin\theta_0/c$.
+alternative is to delay each element's signal by the actual travel-time difference, $\tau_n = x_n\sin\theta_0/c$, where $x_n$ is the element's position along the array.
 These \term{true time delays} produce a phase proportional to frequency, so every frequency points the same way.
 Over a 20\,\% band, a 32-element phase-steered array aimed at $45^\circ$ swings from $+\SquintLo^\circ$ to
-\SquintHi$^\circ$, and the strength toward $45^\circ$ falls to \SquintLoss~dB at the band edge
+\SquintHi$^\circ$. The beam then misses its target: the strength toward $45^\circ$ stays within 3~dB of its peak only near the centre frequency and, further out, falls into the pattern's sidelobes and even its dark fringes
 (Fig.~\ref{fig:wb}). The simulation matches $\sin\theta=(f_0/f)\sin\theta_0$ to $10^{-4}$ degrees. This is why
 broadband radars and satellite terminals use true time delays, at least for groups of elements.
 
@@ -697,7 +698,7 @@ broadband radars and satellite terminals use true time delays, at least for grou
 \includegraphics[width=\figw]{wideband.pdf}
 \caption{\textbf{Left:} beam direction versus frequency for phase steering at four angles; circles mark the
 dispersion formula. \textbf{Right:} strength toward the intended $45^\circ$ across the band. Phase steering (blue)
-loses the target at the band edges; true time delay (dashed) does not.}
+loses the target away from the centre frequency, passing through sidelobes and dark fringes; true time delay (dashed) does not.}
 \label{fig:wb}
 \end{figure}
 
@@ -707,15 +708,15 @@ that scales with frequency.
 \end{keyidea}
 
 %=====================================================================
-\section{Can a neural network learn direction finding?}
+\section{Can a neural network learn direction finding?}\label{sec:ml}
 \begin{question}
 \textbf{The question.} Instead of deriving MUSIC from a model, can a network learn the mapping from measured
 correlations to directions purely from examples?
 \end{question}
 
-I trained a small convolutional neural network (\MLparams{}~million parameters) that looks at the covariance
-matrix as a two-channel image (real and imaginary parts) and outputs a ``spectrum'' over angles from
-$-60^\circ$ to $60^\circ$; the two highest peaks are the estimates. Training used \MLsteps{} batches of 256
+I trained a compact convolutional neural network (\MLparams{}~million adjustable parameters; ``convolutional'' means its first layers scan small $3\times3$ filters across the input, like an image-recognition network). It looks at the covariance
+matrix as a two-channel image (real and imaginary parts) and outputs a ``spectrum'' on a $1^\circ$ grid of angles from
+$-60^\circ$ to $60^\circ$; the two highest peaks, refined between grid points by fitting a parabola, are the estimates. Training adjusted the parameters on \MLsteps{} groups (``batches'') of 256
 freshly simulated scenes (random directions, SNR from $-10$ to 30~dB), so no example was ever repeated. It took
 \MLtrain{}~minutes on four CPU cores. It was then tested on new data against MUSIC, with both given identical
 inputs (Fig.~\ref{fig:ml}):
@@ -723,19 +724,19 @@ inputs (Fig.~\ref{fig:ml}):
 \item \textbf{Weak signals.} At $-10$~dB the network (\MLcnnMten$^\circ$) does as well as MUSIC
 (\MLmuMten$^\circ$). Both are above the bound (\MLcrbMten$^\circ$) in this threshold region.
 \item \textbf{Strong signals.} MUSIC follows the bound down to \MLmuTwenty$^\circ$ at 20~dB. The network levels
-off at \MLcnnTwenty$^\circ$, about a twentieth of its output grid: a learned estimator of fixed size has a
+off at \MLcnnTwenty$^\circ$, about a twentieth of its $1^\circ$ output grid even after the sub-grid refinement: a learned estimator of fixed size has a
 resolution floor that a physical model does not.
 \item \textbf{Random directions} (the training conditions) at 10~dB: \MLgenCnn$^\circ$ for the network against
 \MLgenMu$^\circ$ for MUSIC.
 \item \textbf{A wrong model.} Trained on ideal arrays, the network is no more robust to unmodelled mutual coupling
-than MUSIC (\MLcplCnn$^\circ$ against \MLcplMu$^\circ$). Robustness would have to be put into the training data.
+than MUSIC (rms errors of \MLcplCnn$^\circ$ against \MLcplMu$^\circ$ at 30\,\% coupling, 200 snapshots, both sources pooled). Robustness would have to be put into the training data.
 \item \textbf{Speed.} \MLmsBatch~ms per estimate when processing many at once, against \MLmsMusic~ms for MUSIC
-with a fine angle scan. Root-MUSIC is equally fast (\MLmsRoot~ms).
+with a fine angle scan and \MLmsRoot~ms for Root-MUSIC, so the network is fast but not uniquely so.
 \end{itemize}
 
 \begin{figure}[htbp]\centering
 \includegraphics[width=\figw]{ml_doa.pdf}
-\caption{\textbf{Left:} the learned network (pink) matches MUSIC at low SNR but stops improving above about
+\caption{Both estimators see identical data: 10 elements, 200 snapshots, sources at $-10^\circ$ and $12^\circ$. \textbf{Left:} the learned network (pink) matches MUSIC at low SNR but stops improving above about
 10~dB, while MUSIC follows the Cram\'er--Rao bound. \textbf{Right:} neither copes with coupling it was not told
 about.}
 \label{fig:ml}
@@ -804,5 +805,4 @@ arrays,'' \emph{IEEE Trans. AES}, 10(6), 1974.
 direction of arrival of plane waves in noise,'' \emph{IEEE Trans. ASSP}, 37(12), 1989.
 \bibitem{goodman} J.~W.~Goodman, \emph{Introduction to Fourier Optics}, 3rd ed., Roberts \& Co., 2005.
 \end{thebibliography}
-\noindent\footnotesize References were compiled from memory; confirm editions and issue numbers before citing.
 \end{document}

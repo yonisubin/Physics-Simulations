@@ -55,6 +55,7 @@ def patterns() -> None:
     n, d = 16, 0.5
     arr = al.ULA(n, d)
     th = np.linspace(-90, 90, 36001)
+    AFC = [SERIES[0], SERIES[1], SERIES[2], SERIES[6]]  # blue, orange, aqua, violet: distinct
     fig, (a1, a2) = figure(1, 2, width=6.4, height=2.4, sharex=True)
     worst = 0.0
     for i, t0 in enumerate([0.0, 20.0, 45.0, 60.0]):
@@ -67,11 +68,11 @@ def patterns() -> None:
         err = np.abs(sim - ref)
         worst = max(worst, float(err[mask].max()))
         if t0 in (0.0, 45.0):
-            a1.plot(th, sim, color=color("", i), label=f"ArrayLab, steered to {t0:g}°")
+            a1.plot(th, sim, color=AFC[i], label=f"ArrayLab, steered to {t0:g}°")
             a1.plot(th[::400], ref[::400], ls="none", marker="o", mfc="none", color=REFERENCE,
                     ms=3, label="grating formula" if t0 == 0 else None)
         a2.semilogy(th[mask], np.maximum(err[mask], 1e-16), ls="none", marker=".", ms=1,
-                    color=color("", i), label=f"steered to {t0:g}°")
+                    color=AFC[i], label=f"steered to {t0:g}°")
     a1.set_ylim(-50, 2); a1.set_ylabel("pattern (dB)"); a1.legend(loc="center left", bbox_to_anchor=(1.0, 0.5))
     a1.set_title("Computed pattern vs grating formula (16 elements, spacing λ/2)")
     a2.axhline(0.01, color=REFERENCE, lw=1, ls="--"); a2.text(-88, 0.012, "0.01 dB requirement", fontsize=8)
@@ -618,12 +619,12 @@ def wideband_fig() -> None:
         a1.plot(fr * 100 - 100, sq - t0, color=SERIES[i], label=f"steered to {t0:g}°")
         a1.plot(fr[::8] * 100 - 100, wb.predicted_squint(t0, f0, f0 * fr[::8]) - t0, ls="none", marker="o",
                 mfc="none", color=REFERENCE, ms=3, label="dispersion formula" if i == 0 else None)
-    a1.set_xlabel("frequency offset (%)"); a1.set_ylabel("beam squint (deg)")
-    a1.set_title("Phase steering: beam moves with frequency"); a1.legend(fontsize=7)
+    a1.set_xlabel("frequency offset (%)"); a1.set_ylabel("beam shift, squint (deg)")
+    a1.set_title("Phase steering: the beam moves"); a1.legend(fontsize=7)
     a2.plot(fr * 100 - 100, wb.gain_at_target(arr, 45, f0 * fr, "phase"), color=SERIES[0], label="phase shifters")
     a2.plot(fr * 100 - 100, wb.gain_at_target(arr, 45, f0 * fr, "ttd"), color=SERIES[2], ls="--", label="true-time delay")
-    a2.set_xlabel("frequency offset (%)"); a2.set_ylabel("gain toward 45° (dB)"); a2.set_ylim(-25, 1)
-    a2.set_title("Strength toward 45° across a 20 % band"); a2.legend(fontsize=7)
+    a2.set_xlabel("frequency offset (%)"); a2.set_ylabel("strength toward 45° (dB)"); a2.set_ylim(-25, 1)
+    a2.set_title("Strength toward 45°"); a2.legend(fontsize=7)
     save(fig, FIG / "wideband.pdf")
     sq = wb.beam_squint(arr, 45, [0.9 * f0, 1.1 * f0])
     RESULTS.update(squint_45_lo=float(sq[0] - 45), squint_45_hi=float(sq[1] - 45),
