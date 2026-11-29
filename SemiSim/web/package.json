@@ -4,7 +4,7 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
-    "wasm": "cd ../crates/semisim-wasm && wasm-pack build --target web --out-dir ../../web/src/wasm/pkg --release",
+    "wasm": "cd ../crates/semisim-wasm && RUSTFLAGS='-C target-feature=+simd128' wasm-pack build --target web --out-dir ../../web/src/wasm/pkg --release",
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",

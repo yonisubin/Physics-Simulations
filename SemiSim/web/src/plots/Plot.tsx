@@ -58,6 +58,8 @@ export interface PlotProps {
   overlay?: (ctx: CanvasRenderingContext2D, sx: Scale, sy: Scale, box: Box) => void;
   formatY?: (v: number) => string;
   formatX?: (v: number) => string;
+  /** Minimum y-span (linear axes), so near-zero noise is not blown up. */
+  minSpan?: number;
   testId?: string;
 }
 
@@ -122,10 +124,15 @@ export function Plot(props: PlotProps) {
     const box: Box = { left: PAD.left, top: PAD.top + (p.title ? 16 : 0), width: w - PAD.left - PAD.right, height: h - PAD.top - PAD.bottom - (p.title ? 16 : 0) };
     if (box.width < 20 || box.height < 20) return;
     const xd = p.xDomain ?? extent(p.series, 'x', !!p.xLog);
-    const yd = p.yDomain ?? extent(p.series, 'y', !!p.yLog);
+    let yd = p.yDomain ?? extent(p.series, 'y', !!p.yLog);
+    if (!p.yDomain && !p.yLog && p.minSpan && yd[1] - yd[0] < p.minSpan) {
+      const c = 0.5 * (yd[0] + yd[1]);
+      yd = [c - p.minSpan / 2, c + p.minSpan / 2];
+    }
     const sx: Scale = (p.xLog ? scaleLog() : scaleLinear()).domain(xd).range([box.left, box.left + box.width]);
     const sy: Scale = (p.yLog ? scaleLog() : scaleLinear()).domain(yd).range([box.top + box.height, box.top]);
-    if (!p.yDomain && !p.yLog) sy.nice(6);
+    const nyt = Math.max(2, Math.min(6, Math.floor(box.height / 26)));
+    if (!p.yDomain && !p.yLog) sy.nice(nyt);
     scalesRef.current = { sx, sy, box };
     const fg = cssVar('--fg');
     const muted = cssVar('--muted');
@@ -157,11 +164,13 @@ export function Plot(props: PlotProps) {
     ctx.strokeStyle = grid;
     ctx.lineWidth = 1;
     ctx.fillStyle = muted;
-    const xt = p.xLog ? sx.ticks(6).filter((t) => Math.abs(Math.log10(t) - Math.round(Math.log10(t))) < 1e-9) : sx.ticks(7);
-    const yAll = sy.ticks(p.yLog ? 8 : 6);
+    const nxt = Math.max(2, Math.min(7, Math.floor(box.width / 70)));
+    const xt = p.xLog ? sx.ticks(6).filter((t) => Math.abs(Math.log10(t) - Math.round(Math.log10(t))) < 1e-9) : sx.ticks(nxt);
+    const yAll = sy.ticks(p.yLog ? 8 : nyt);
     let yt = p.yLog ? yAll.filter((t) => Math.abs(Math.log10(t) - Math.round(Math.log10(t))) < 1e-9) : yAll;
-    if (p.yLog && yt.length > 8) {
-      const step = Math.ceil(yt.length / 7);
+    const maxLog = Math.max(2, Math.floor(box.height / 22));
+    if (p.yLog && yt.length > maxLog) {
+      const step = Math.ceil(yt.length / maxLog);
       yt = yt.filter((_, i) => i % step === 0);
     }
     ctx.textAlign = 'center';
