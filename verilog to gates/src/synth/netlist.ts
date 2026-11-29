@@ -1,0 +1,120 @@
+import { Span } from '../common/span';
+import { GateType } from './gates';
+
+export type NetId = number;
+export type CellId = number;
+
+export interface RamInfo {
+  name: string;
+  width: number;
+  depth: number;
+  /** Lowest address (from reg [w] mem [lo:hi]). */
+  lo: number;
+  abits: number;
+  /** Write ports: input layout per port is [clk, we, addr(abits), data(width)]. */
+  writePorts: number;
+  /** Read ports: input layout per port is [addr(abits)]; outputs are width bits per port. */
+  readPorts: number;
+  /** Clock polarity per write port. */
+  posedge: boolean[];
+}
+
+export interface Cell {
+  id: CellId;
+  type: GateType;
+  inputs: NetId[];
+  /** The output net (for RAM, the first output bit). */
+  output: NetId;
+  /** All outputs; only RAM blocks have more than one. */
+  outputs?: NetId[];
+  /** Source text that produced this cell (most precise expression/statement). */
+  srcSpan: Span | null;
+  /** Enclosing top-level statement (assign / always / instance), used by teaching mode. */
+  stmtSpan: Span | null;
+  /** Hierarchical instance path, '' for top ("fa0", "alu.add"). */
+  hierPath: string;
+  /** Order of creation, for step-through synthesis. */
+  seq: number;
+  ram?: RamInfo;
+}
+
+export interface NetName {
+  /** Hierarchical signal name, e.g. "sum" or "fa0.cout". */
+  sig: string;
+  /** Declared bit index, or null for scalars. */
+  bit: number | null;
+}
+
+export interface Net {
+  id: NetId;
+  /** Display name: "sum[2]", "fa0.c", or a generated "n42". */
+  name: string;
+  names: NetName[];
+  /** Cell driving this net, or -1 for primary inputs / undriven nets. */
+  driver: CellId;
+  sinks: CellId[];
+  hierPath: string;
+}
+
+export interface Port {
+  name: string;
+  dir: 'input' | 'output';
+  msb: number;
+  lsb: number;
+  /** Nets LSB-first. */
+  nets: NetId[];
+}
+
+export interface HierGroup {
+  /** Instance path ('' for top). */
+  path: string;
+  instName: string;
+  module: string;
+  span: Span | null;
+  children: HierGroup[];
+  /** Port names of this instance's module (for drawing collapsed boxes). */
+  ports: { name: string; dir: 'input' | 'output'; width: number }[];
+}
+
+/** Signal (vector) known to the netlist, for buses and the waveform view. */
+export interface SignalInfo {
+  name: string;
+  hierPath: string;
+  msb: number;
+  lsb: number;
+  /** Nets LSB-first. */
+  nets: NetId[];
+  kind: 'input' | 'output' | 'wire' | 'reg';
+  span: Span | null;
+}
+
+export interface Netlist {
+  top: string;
+  cells: Cell[];
+  nets: Net[];
+  inputs: Port[];
+  outputs: Port[];
+  hierarchy: HierGroup;
+  signals: SignalInfo[];
+  /** Nets that are clock inputs to flip-flops (used for clock controls). */
+  clocks: NetId[];
+}
+
+export function cellOutputs(c: Cell): NetId[] {
+  return c.outputs ?? [c.output];
+}
+
+export function isSequential(t: GateType): boolean {
+  return t === 'DFF' || t === 'DFFR' || t === 'DFFS';
+}
+
+/** Net display name from its name list. */
+export function netDisplayName(n: NetName): string {
+  return n.bit === null ? n.sig : `${n.sig}[${n.bit}]`;
+}
+
+export function netlistStats(nl: Netlist): Record<string, number> {
+  const s: Record<string, number> = {};
+  for (const c of nl.cells) s[c.type] = (s[c.type] ?? 0) + 1;
+  return s;
+}

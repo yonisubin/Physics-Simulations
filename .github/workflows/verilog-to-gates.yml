@@ -1,0 +1,53 @@
+name: verilog-to-gates
+
+on:
+  push:
+    paths:
+      - 'verilog to gates/**'
+      - '.github/workflows/verilog-to-gates.yml'
+  pull_request:
+    paths:
+      - 'verilog to gates/**'
+      - '.github/workflows/verilog-to-gates.yml'
+  workflow_dispatch:
+
+defaults:
+  run:
+    working-directory: verilog to gates
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: verilog to gates/package-lock.json
+      - name: Install Icarus Verilog and Yosys (reference oracles)
+        run: sudo apt-get update && sudo apt-get install -y iverilog yosys
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - uses: actions/upload-pages-artifact@v3
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        with:
+          path: verilog to gates/dist
+
+  deploy:
+    # Publishes the static site to GitHub Pages from main. Enable Pages (source: GitHub Actions)
+    # in the repository settings for this job to succeed.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

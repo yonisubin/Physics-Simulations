@@ -1,0 +1,4295 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`parser golden ASTs > parses adder8.v 1`] = `
+"{
+ "modules": [
+  {
+   "name": "adder8",
+   "ports": [
+    {
+     "name": "clk",
+     "span": "4:18"
+    },
+    {
+     "name": "a",
+     "span": "5:18"
+    },
+    {
+     "name": "b",
+     "span": "6:18"
+    },
+    {
+     "name": "sum_q",
+     "span": "7:22"
+    }
+   ],
+   "headerParams": [],
+   "items": [
+    {
+     "kind": "decl",
+     "dir": "input",
+     "type": "wire",
+     "names": [
+      {
+       "name": "clk",
+       "span": "4:18"
+      }
+     ],
+     "span": "4:5"
+    },
+    {
+     "kind": "decl",
+     "dir": "input",
+     "type": "wire",
+     "range": {
+      "msb": {
+       "kind": "number",
+       "num": "'d7",
+       "span": "5:13"
+      },
+      "lsb": {
+       "kind": "number",
+       "num": "'d0",
+       "span": "5:15"
+      },
+      "span": "5:12"
+     },
+     "names": [
+      {
+       "name": "a",
+       "span": "5:18"
+      }
+     ],
+     "span": "5:5"
+    },
+    {
+     "kind": "decl",
+     "dir": "input",
+     "type": "wire",
+     "range": {
+      "msb": {
+       "kind": "number",
+       "num": "'d7",
+       "span": "6:13"
+      },
+      "lsb": {
+       "kind": "number",
+       "num": "'d0",
+       "span": "6:15"
+      },
+      "span": "6:12"
+     },
+     "names": [
+      {
+       "name": "b",
+       "span": "6:18"
+      }
+     ],
+     "span": "6:5"
+    },
+    {
+     "kind": "decl",
+     "dir": "output",
+     "type": "reg",
+     "range": {
+      "msb": {
+       "kind": "number",
+       "num": "'d8",
+       "span": "7:17"
+      },
+      "lsb": {
+       "kind": "number",
+       "num": "'d0",
+       "span": "7:19"
+      },
+      "span": "7:16"
+     },
+     "names": [
+      {
+       "name": "sum_q",
+       "span": "7:22"
+      }
+     ],
+     "span": "7:5"
+    },
+    {
+     "kind": "decl",
+     "type": "reg",
+     "range": {
+      "msb": {
+       "kind": "number",
+       "num": "'d7",
+       "span": "9:10"
+      },
+      "lsb": {
+       "kind": "number",
+       "num": "'d0",
+       "span": "9:12"
+      },
+      "span": "9:9"
+     },
+     "names": [
+      {
+       "name": "a_q",
+       "span": "9:15"
+      },
+      {
+       "name": "b_q",
+       "span": "9:20"
+      }
+     ],
+     "span": "9:5"
+    },
+    {
+     "kind": "always",
+     "sens": {
+      "kind": "edges",
+      "edges": [
+       {
+        "edge": "posedge",
+        "signal": "clk",
+        "span": "10:14"
+       }
+      ]
+     },
+     "body": {
+      "kind": "block",
+      "stmts": [
+       {
+        "kind": "assign",
+        "blocking": false,
+        "lhs": {
+         "kind": "ident",
+         "name": "a_q",
+         "span": "11:9"
+        },
+        "rhs": {
+         "kind": "ident",
+         "name": "a",
+         "span": "11:18"
+        },
+        "span": "11:9"
+       },
+       {
+        "kind": "assign",
+        "blocking": false,
+        "lhs": {
+         "kind": "ident",
+         "name": "b_q",
+         "span": "12:9"
+        },
+        "rhs": {
+         "kind": "ident",
+         "name": "b",
+         "span": "12:18"
+        },
+        "span": "12:9"
+       },
+       {
+        "kind": "assign",
+        "blocking": false,
+        "lhs": {
+         "kind": "ident",
+         "name": "sum_q",
+         "span": "13:9"
+        },
+        "rhs": {
+         "kind": "binary",
+         "op": "+",
+         "left": {
+          "kind": "ident",
+          "name": "a_q",
+          "span": "13:18"
+         },
+         "right": {
+          "kind": "ident",
+          "name": "b_q",
+          "span": "13:24"
+         },
+         "span": "13:18"
+        },
+        "span": "13:9"
+       }
+      ],
+      "span": "10:27"
+     },
+     "span": "10:5",
+     "headSpan": "10:5"
+    }
+   ],
+   "span": "3:1",
+   "nameSpan": "3:8",
+   "ansi": true
+  }
+ ]
+}"
+`;
+
+exports[`parser golden ASTs > parses alu8.v 1`] = `
+"{
+ "modules": [
+  {
+   "name": "alu8",
+   "ports": [
+    {
+     "name": "a",
+     "span": "3:22"
+    },
+    {
+     "name": "b",
+     "span": "4:22"
+    },
+    {
+     "name": "op",
+     "span": "5:22"
+    },
+    {
+     "name": "y",
+     "span": "6:22"
+    },
+    {
+     "name": "zero",
+     "span": "7:22"
+    },
+    {
+     "name": "carry",
+     "span": "8:22"
+    }
+   ],
+   "headerParams": [],
+   "items": [
+    {
+     "kind": "decl",
+     "dir": "input",
+     "type": "wire",
+     "range": {
+      "msb": {
+       "kind": "number",
+       "num": "'d7",
+       "span": "3:17"
+      },
+      "lsb": {
+       "kind": "number",
+       "num": "'d0",
+       "span": "3:19"
+      },
+      "span": "3:16"
+     },
+     "names": [
+      {
+       "name": "a",
+       "span": "3:22"
+      }
+     ],
+     "span": "3:5"
+    },
+    {
+     "kind": "decl",
+     "dir": "input",
+     "type": "wire",
+     "range": {
+      "msb": {
+       "kind": "number",
+       "num": "'d7",
+       "span": "4:17"
+      },
+      "lsb": {
+       "kind": "number",
+       "num": "'d0",
+       "span": "4:19"
+      },
+      "span": "4:16"
+     },
+     "names": [
+      {
+       "name": "b",
+       "span": "4:22"
+      }
+     ],
+     "span": "4:5"
+    },
+    {
+     "kind": "decl",
+     "dir": "input",
+     "type": "wire",
+     "range": {
+      "msb": {
+       "kind": "number",
+       "num": "'d2",
+       "span": "5:17"
+      },
+      "lsb": {
+       "kind": "number",
+       "num": "'d0",
+       "span": "5:19"
+      },
+      "span": "5:16"
+     },
+     "names": [
+      {
+       "name": "op",
+       "span": "5:22"
+      }
+     ],
+     "span": "5:5"
+    },
+    {
+     "kind": "decl",
+     "dir": "output",
+     "type": "reg",
+     "range": {
+      "msb": {
+       "kind": "number",
+       "num": "'d7",
+       "span": "6:17"
+      },
+      "lsb": {
+       "kind": "number",
+       "num": "'d0",
+       "span": "6:19"
+      },
+      "span": "6:16"
+     },
+     "names": [
+      {
+       "name": "y",
+       "span": "6:22"
+      }
+     ],
+     "span": "6:5"
+    },
+    {
+     "kind": "decl",
+     "dir": "output",
+     "type": "wire",
+     "names": [
+      {
+       "name": "zero",
+       "span": "7:22"
+      }
+     ],
+     "span": "7:5"
+    },
+    {
+     "kind": "decl",
+     "dir": "output",
+     "type": "reg",
+     "names": [
+      {
+       "name": "carry",
+       "span": "8:22"
+      }
+     ],
+     "span": "8:5"
+    },
+    {
+     "kind": "always",
+     "sens": {
+      "kind": "star"
+     },
+     "body": {
+      "kind": "block",
+      "stmts": [
+       {
+        "kind": "assign",
+        "blocking": true,
+        "lhs": {
+         "kind": "ident",
+         "name": "carry",
+         "span": "11:9"
+        },
+        "rhs": {
+         "kind": "number",
+         "num": "1'b0",
+         "span": "11:17"
+        },
+        "span": "11:9"
+       },
+       {
+        "kind": "case",
+        "caseKind": "case",
+        "expr": {
+         "kind": "ident",
+         "name": "op",
+         "span": "12:15"
+        },
+        "items": [
+         {
+          "labels": [
+           {
+            "kind": "number",
+            "num": "3'd0",
+            "span": "13:13"
+           }
+          ],
+          "body": {
+           "kind": "assign",
+           "blocking": true,
+           "lhs": {
+            "kind": "concat",
+            "parts": [
+             {
+              "kind": "ident",
+              "name": "carry",
+              "span": "13:20"
+             },
+             {
+              "kind": "ident",
+              "name": "y",
+              "span": "13:27"
+             }
+            ],
+            "span": "13:19"
+           },
+           "rhs": {
+            "kind": "binary",
+            "op": "+",
+            "left": {
+             "kind": "ident",
+             "name": "a",
+             "span": "13:32"
+            },
+            "right": {
+             "kind": "ident",
+             "name": "b",
+             "span": "13:36"
+            },
+            "span": "13:32"
+           },
+           "span": "13:19"
+          },
+          "span": "13:13"
+         },
+         {
+          "labels": [
+           {
+            "kind": "number",
+            "num": "3'd1",
+            "span": "14:13"
+           }
+          ],
+          "body": {
+           "kind": "assign",
+           "blocking": true,
+           "lhs": {
+            "kind": "concat",
+            "parts": [
+             {
+              "kind": "ident",
+              "name": "carry",
+              "span": "14:20"
+             },
+             {
+              "kind": "ident",
+              "name": "y",
+              "span": "14:27"
+             }
+            ],
+            "span": "14:19"
+           },
+           "rhs": {
+            "kind": "binary",
+            "op": "-",
+            "left": {
+             "kind": "ident",
+             "name": "a",
+             "span": "14:32"
+            },
+            "right": {
+             "kind": "ident",
+             "name": "b",
+             "span": "14:36"
+            },
+            "span": "14:32"
+           },
+           "span": "14:19"
+          },
+          "span": "14:13"
+         },
+         {
+          "labels": [
+           {
+            "kind": "number",
+            "num": "3'd2",
+            "span": "15:13"
+           }
+          ],
+          "body": {
+           "kind": "assign",
+           "blocking": true,
+           "lhs": {
+            "kind": "ident",
+            "name": "y",
+            "span": "15:19"
+           },
+           "rhs": {
+            "kind": "binary",
+            "op": "&",
+            "left": {
+             "kind": "ident",
+             "name": "a",
+             "span": "15:23"
+            },
+            "right": {
+             "kind": "ident",
+             "name": "b",
+             "span": "15:27"
+            },
+            "span": "15:23"
+           },
+           "span": "15:19"
+          },
+          "span": "15:13"
+         },
+         {
+          "labels": [
+           {
+            "kind": "number",
+            "num": "3'd3",
+            "span": "16:13"
+           }
+          ],
+          "body": {
+           "kind": "assign",
+           "blocking": true,
+           "lhs": {
+            "kind": "ident",
+            "name": "y",
+            "span": "16:19"
+           },
+           "rhs": {
+            "kind": "binary",
+            "op": "|",
+            "left": {
+             "kind": "ident",
+             "name": "a",
+             "span": "16:23"
+            },
+            "right": {
+             "kind": "ident",
+             "name": "b",
+             "span": "16:27"
+            },
+            "span": "16:23"
+           },
+           "span": "16:19"
+          },
+          "span": "16:13"
+         },
+         {
+          "labels": [
+           {
+            "kind": "number",
+            "num": "3'd4",
+            "span": "17:13"
+           }
+          ],
+          "body": {
+           "kind": "assign",
+           "blocking": true,
+           "lhs": {
+            "kind": "ident",
+            "name": "y",
+            "span": "17:19"
+           },
+           "rhs": {
+            "kind": "binary",
+            "op": "^",
+            "left": {
+             "kind": "ident",
+             "name": "a",
+             "span": "17:23"
+            },
+            "right": {
+             "kind": "ident",
+             "name": "b",
+             "span": "17:27"
+            },
+            "span": "17:23"
+           },
+           "span": "17:19"
+          },
+          "span": "17:13"
+         },
+         {
+          "labels": [
+           {
+            "kind": "number",
+            "num": "3'd5",
+            "span": "18:13"
+           }
+          ],
+          "body": {
+           "kind": "assign",
+           "blocking": true,
+           "lhs": {
+            "kind": "ident",
+            "name": "y",
+            "span": "18:19"
+           },
+           "rhs": {
+            "kind": "concat",
+            "parts": [
+             {
+              "kind": "number",
+              "num": "7'd0",
+              "span": "18:24"
+             },
+             {
+              "kind": "binary",
+              "op": "<",
+              "left": {
+               "kind": "ident",
+               "name": "a",
+               "span": "18:30"
+              },
+              "right": {
+               "kind": "ident",
+               "name": "b",
+               "span": "18:34"
+              },
+              "span": "18:30"
+             }
+            ],
+            "span": "18:23"
+           },
+           "span": "18:19"
+          },
+          "span": "18:13"
+         },
+         {
+          "labels": [
+           {
+            "kind": "number",
+            "num": "3'd6",
+            "span": "19:13"
+           }
+          ],
+          "body": {
+           "kind": "assign",
+           "blocking": true,
+           "lhs": {
+            "kind": "ident",
+            "name": "y",
+            "span": "19:19"
+           },
+           "rhs": {
+            "kind": "binary",
+            "op": "<<",
+            "left": {
+             "kind": "ident",
+             "name": "a",
+             "span": "19:23"
+            },
+            "right": {
+             "kind": "number",
+             "num": "'d1",
+             "span": "19:28"
+            },
+            "span": "19:23"
+           },
+           "span": "19:19"
+          },
+          "span": "19:13"
+         },
+         {
+          "labels": null,
+          "body": {
+           "kind": "assign",
+           "blocking": true,
+           "lhs": {
+            "kind": "ident",
+            "name": "y",
+            "span": "20:22"
+           },
+           "rhs": {
+            "kind": "binary",
+            "op": ">>",
+            "left": {
+             "kind": "ident",
+             "name": "a",
+             "span": "20:26"
+            },
+            "right": {
+             "kind": "number",
+             "num": "'d1",
+             "span": "20:31"
+            },
+            "span": "20:26"
+           },
+           "span": "20:22"
+          },
+          "span": "20:13"
+         }
+        ],
+        "span": "12:9"
+       }
+      ],
+      "span": "10:17"
+     },
+     "span": "10:5",
+     "headSpan": "10:5"
+    },
+    {
+     "kind": "assign",
+     "lhs": {
+      "kind": "ident",
+      "name": "zero",
+      "span": "23:12"
+     },
+     "rhs": {
+      "kind": "binary",
+      "op": "==",
+      "left": {
+       "kind": "ident",
+       "name": "y",
+       "span": "23:20"
+      },
+      "right": {
+       "kind": "number",
+       "num": "8'd0",
+       "span": "23:25"
+      },
+      "span": "23:20"
+     },
+     "span": "23:5"
+    }
+   ],
+   "span": "2:1",
+   "nameSpan": "2:8",
+   "ansi": true
+  }
+ ]
+}"
+`;
+
+exports[`parser golden ASTs > parses counter.v 1`] = `
+"{
+ "modules": [
+  {
+   "name": "counter",
+   "ports": [
+    {
+     "name": "clk",
+     "span": "3:28"
+    },
+    {
+     "name": "rst",
+     "span": "4:28"
+    },
+    {
+     "name": "en",
+     "span": "5:28"
+    },
+    {
+     "name": "count",
+     "span": "6:28"
+    }
+   ],
+   "headerParams": [
+    {
+     "kind": "param",
+     "local": false,
+     "name": "WIDTH",
+     "value": {
+      "kind": "number",
+      "num": "'d4",
+      "span": "2:36"
+     },
+     "span": "2:28"
+    }
+   ],
+   "items": [
+    {
+     "kind": "decl",
+     "dir": "input",
+     "type": "wire",
+     "names": [
+      {
+       "name": "clk",
+       "span": "3:28"
+      }
+     ],
+     "span": "3:5"
+    },
+    {
+     "kind": "decl",
+     "dir": "input",
+     "type": "wire",
+     "names": [
+      {
+       "name": "rst",
+       "span": "4:28"
+      }
+     ],
+     "span": "4:5"
+    },
+    {
+     "kind": "decl",
+     "dir": "input",
+     "type": "wire",
+     "names": [
+      {
+       "name": "en",
+       "span": "5:28"
+      }
+     ],
+     "span": "5:5"
+    },
+    {
+     "kind": "decl",
+     "dir": "output",
+     "type": "reg",
+     "range": {
+      "msb": {
+       "kind": "binary",
+       "op": "-",
+       "left": {
+        "kind": "ident",
+        "name": "WIDTH",
+        "span": "6:17"
+       },
+       "right": {
+        "kind": "number",
+        "num": "'d1",
+        "span": "6:23"
+       },
+       "span": "6:17"
+      },
+      "lsb": {
+       "kind": "number",
+       "num": "'d0",
+       "span": "6:25"
+      },
+      "span": "6:16"
+     },
+     "names": [
+      {
+       "name": "count",
+       "span": "6:28"
+      }
+     ],
+     "span": "6:5"
+    },
+    {
+     "kind": "always",
+     "sens": {
+      "kind": "edges",
+      "edges": [
+       {
+        "edge": "posedge",
+        "signal": "clk",
+        "span": "8:14"
+       }
+      ]
+     },
+     "body": {
+      "kind": "block",
+      "stmts": [
+       {
+        "kind": "if",
+        "cond": {
+         "kind": "ident",
+         "name": "rst",
+         "span": "9:13"
+        },
+        "then": {
+         "kind": "assign",
+         "blocking": false,
+         "lhs": {
+          "kind": "ident",
+          "name": "count",
+          "span": "10:13"
+         },
+         "rhs": {
+          "kind": "number",
+          "num": "'d0",
+          "span": "10:22"
+         },
+         "span": "10:13"
+        },
+        "else": {
+         "kind": "if",
+         "cond": {
+          "kind": "ident",
+          "name": "en",
+          "span": "11:18"
+         },
+         "then": {
+          "kind": "assign",
+          "blocking": false,
+          "lhs": {
+           "kind": "ident",
+           "name": "count",
+           "span": "12:13"
+          },
+          "rhs": {
+           "kind": "binary",
+           "op": "+",
+           "left": {
+            "kind": "ident",
+            "name": "count",
+            "span": "12:22"
+           },
+           "right": {
+            "kind": "number",
+            "num": "1'b1",
+            "span": "12:30"
+           },
+           "span": "12:22"
+          },
+          "span": "12:13"
+         },
+         "else": null,
+         "span": "11:14"
+        },
+        "span": "9:9"
+       }
+      ],
+      "span": "8:27"
+     },
+     "span": "8:5",
+     "headSpan": "8:5"
+    }
+   ],
+   "span": "2:1",
+   "nameSpan": "2:8",
+   "ansi": true
+  }
+ ]
+}"
+`;
+
+exports[`parser golden ASTs > parses full_adder.v 1`] = `
+"{
+ "modules": [
+  {
+   "name": "full_adder",
+   "ports": [
+    {
+     "name": "a",
+     "span": "3:17"
+    },
+    {
+     "name": "b",
+     "span": "4:17"
+    },
+    {
+     "name": "cin",
+     "span": "5:17"
+    },
+    {
+     "name": "sum",
+     "span": "6:17"
+    },
+    {
+     "name": "cout",
+     "span": "7:17"
+    }
+   ],
+   "headerParams": [],
+   "items": [
+    {
+     "kind": "decl",
+     "dir": "input",
+     "type": "wire",
+     "names": [
+      {
+       "name": "a",
+       "span": "3:17"
+      }
+     ],
+     "span": "3:5"
+    },
+    {
+     "kind": "decl",
+     "dir": "input",
+     "type": "wire",
+     "names": [
+      {
+       "name": "b",
+       "span": "4:17"
+      }
+     ],
+     "span": "4:5"
+    },
+    {
+     "kind": "decl",
+     "dir": "input",
+     "type": "wire",
+     "names": [
+      {
+       "name": "cin",
+       "span": "5:17"
+      }
+     ],
+     "span": "5:5"
+    },
+    {
+     "kind": "decl",
+     "dir": "output",
+     "type": "wire",
+     "names": [
+      {
+       "name": "sum",
+       "span": "6:17"
+      }
+     ],
+     "span": "6:5"
+    },
+    {
+     "kind": "decl",
+     "dir": "output",
+     "type": "wire",
+     "names": [
+      {
+       "name": "cout",
+       "span": "7:17"
+      }
+     ],
+     "span": "7:5"
+    },
+    {
+     "kind": "assign",
+     "lhs": {
+      "kind": "ident",
+      "name": "sum",
+      "span": "9:12"
+     },
+     "rhs": {
+      "kind": "binary",
+      "op": "^",
+      "left": {
+       "kind": "binary",
+       "op": "^",
+       "left": {
+        "kind": "ident",
+        "name": "a",
+        "span": "9:19"
+       },
+       "right": {
+        "kind": "ident",
+        "name": "b",
+        "span": "9:23"
+       },
+       "span": "9:19"
+      },
+      "right": {
+       "kind": "ident",
+       "name": "cin",
+       "span": "9:27"
+      },
+      "span": "9:19"
+     },
+     "span": "9:5"
+    },
+    {
+     "kind": "assign",
+     "lhs": {
+      "kind": "ident",
+      "name": "cout",
+      "span": "10:12"
+     },
+     "rhs": {
+      "kind": "binary",
+      "op": "|",
+      "left": {
+       "kind": "binary",
+       "op": "&",
+       "left": {
+        "kind": "ident",
+        "name": "a",
+        "span": "10:20"
+       },
+       "right": {
+        "kind": "ident",
+        "name": "b",
+        "span": "10:24"
+       },
+       "span": "10:20"
+      },
+      "right": {
+       "kind": "binary",
+       "op": "&",
+       "left": {
+        "kind": "ident",
+        "name": "cin",
+        "span": "10:30"
+       },
+       "right": {
+        "kind": "binary",
+        "op": "^",
+        "left": {
+         "kind": "ident",
+         "name": "a",
+         "span": "10:37"
+        },
+        "right": {
+         "kind": "ident",
+         "name": "b",
+         "span": "10:41"
+        },
+        "span": "10:37"
+       },
+       "span": "10:30"
+      },
+      "span": "10:20"
+     },
+     "span": "10:5"
+    }
+   ],
+   "span": "2:1",
+   "nameSpan": "2:8",
+   "ansi": true
+  }
+ ]
+}"
+`;
+
+exports[`parser golden ASTs > parses hazard.v 1`] = `
+"{
+ "modules": [
+  {
+   "name": "hazard",
+   "ports": [
+    {
+     "name": "a",
+     "span": "5:12"
+    },
+    {
+     "name": "b",
+     "span": "6:12"
+    },
+    {
+     "name": "c",
+     "span": "7:12"
+    },
+    {
+     "name": "y",
+     "span": "8:12"
+    }
+   ],
+   "headerParams": [],
+   "items": [
+    {
+     "kind": "decl",
+     "dir": "input",
+     "type": "wire",
+     "names": [
+      {
+       "name": "a",
+       "span": "5:12"
+      }
+     ],
+     "span": "5:5"
+    },
+    {
+     "kind": "decl",
+     "dir": "input",
+     "type": "wire",
+     "names": [
+      {
+       "name": "b",
+       "span": "6:12"
+      }
+     ],
+     "span": "6:5"
+    },
+    {
+     "kind": "decl",
+     "dir": "input",
+     "type": "wire",
+     "names": [
+      {
+       "name": "c",
+       "span": "7:12"
+      }
+     ],
+     "span": "7:5"
+    },
+    {
+     "kind": "decl",
+     "dir": "output",
+     "type": "wire",
+     "names": [
+      {
+       "name": "y",
+       "span": "8:12"
+      }
+     ],
+     "span": "8:5"
+    },
+    {
+     "kind": "assign",
+     "lhs": {
+      "kind": "ident",
+      "name": "y",
+      "span": "10:12"
+     },
+     "rhs": {
+      "kind": "binary",
+      "op": "|",
+      "left": {
+       "kind": "binary",
+       "op": "&",
+       "left": {
+        "kind": "ident",
+        "name": "a",
+        "span": "10:17"
+       },
+       "right": {
+        "kind": "ident",
+        "name": "b",
+        "span": "10:21"
+       },
+       "span": "10:17"
+      },
+      "right": {
+       "kind": "binary",
+       "op": "&",
+       "left": {
+        "kind": "unary",
+        "op": "~",
+        "arg": {
+         "kind": "ident",
+         "name": "a",
+         "span": "10:28"
+        },
+        "span": "10:27"
+       },
+       "right": {
+        "kind": "ident",
+        "name": "c",
+        "span": "10:32"
+       },
+       "span": "10:27"
+      },
+      "span": "10:17"
+     },
+     "span": "10:5"
+    }
+   ],
+   "span": "4:1",
+   "nameSpan": "4:8",
+   "ansi": true
+  }
+ ]
+}"
+`;
+
+exports[`parser golden ASTs > parses mux4.v 1`] = `
+"{
+ "modules": [
+  {
+   "name": "mux4",
+   "ports": [
+    {
+     "name": "d",
+     "span": "3:22"
+    },
+    {
+     "name": "sel",
+     "span": "4:22"
+    },
+    {
+     "name": "y_case",
+     "span": "5:22"
+    },
+    {
+     "name": "y_ternary",
+     "span": "6:22"
+    },
+    {
+     "name": "y_if",
+     "span": "7:22"
+    }
+   ],
+   "headerParams": [],
+   "items": [
+    {
+     "kind": "decl",
+     "dir": "input",
+     "type": "wire",
+     "range": {
+      "msb": {
+       "kind": "number",
+       "num": "'d3",
+       "span": "3:17"
+      },
+      "lsb": {
+       "kind": "number",
+       "num": "'d0",
+       "span": "3:19"
+      },
+      "span": "3:16"
+     },
+     "names": [
+      {
+       "name": "d",
+       "span": "3:22"
+      }
+     ],
+     "span": "3:5"
+    },
+    {
+     "kind": "decl",
+     "dir": "input",
+     "type": "wire",
+     "range": {
+      "msb": {
+       "kind": "number",
+       "num": "'d1",
+       "span": "4:17"
+      },
+      "lsb": {
+       "kind": "number",
+       "num": "'d0",
+       "span": "4:19"
+      },
+      "span": "4:16"
+     },
+     "names": [
+      {
+       "name": "sel",
+       "span": "4:22"
+      }
+     ],
+     "span": "4:5"
+    },
+    {
+     "kind": "decl",
+     "dir": "output",
+     "type": "reg",
+     "names": [
+      {
+       "name": "y_case",
+       "span": "5:22"
+      }
+     ],
+     "span": "5:5"
+    },
+    {
+     "kind": "decl",
+     "dir": "output",
+     "type": "wire",
+     "names": [
+      {
+       "name": "y_ternary",
+       "span": "6:22"
+      }
+     ],
+     "span": "6:5"
+    },
+    {
+     "kind": "decl",
+     "dir": "output",
+     "type": "reg",
+     "names": [
+      {
+       "name": "y_if",
+       "span": "7:22"
+      }
+     ],
+     "span": "7:5"
+    },
+    {
+     "kind": "always",
+     "sens": {
+      "kind": "star"
+     },
+     "body": {
+      "kind": "block",
+      "stmts": [
+       {
+        "kind": "case",
+        "caseKind": "case",
+        "expr": {
+         "kind": "ident",
+         "name": "sel",
+         "span": "10:15"
+        },
+        "items": [
+         {
+          "labels": [
+           {
+            "kind": "number",
+            "num": "2'd0",
+            "span": "11:13"
+           }
+          ],
+          "body": {
+           "kind": "assign",
+           "blocking": true,
+           "lhs": {
+            "kind": "ident",
+            "name": "y_case",
+            "span": "11:19"
+           },
+           "rhs": {
+            "kind": "index",
+            "base": {
+             "kind": "ident",
+             "name": "d",
+             "span": "11:28"
+            },
+            "index": {
+             "kind": "number",
+             "num": "'d0",
+             "span": "11:30"
+            },
+            "span": "11:28"
+           },
+           "span": "11:19"
+          },
+          "span": "11:13"
+         },
+         {
+          "labels": [
+           {
+            "kind": "number",
+            "num": "2'd1",
+            "span": "12:13"
+           }
+          ],
+          "body": {
+           "kind": "assign",
+           "blocking": true,
+           "lhs": {
+            "kind": "ident",
+            "name": "y_case",
+            "span": "12:19"
+           },
+           "rhs": {
+            "kind": "index",
+            "base": {
+             "kind": "ident",
+             "name": "d",
+             "span": "12:28"
+            },
+            "index": {
+             "kind": "number",
+             "num": "'d1",
+             "span": "12:30"
+            },
+            "span": "12:28"
+           },
+           "span": "12:19"
+          },
+          "span": "12:13"
+         },
+         {
+          "labels": [
+           {
+            "kind": "number",
+            "num": "2'd2",
+            "span": "13:13"
+           }
+          ],
+          "body": {
+           "kind": "assign",
+           "blocking": true,
+           "lhs": {
+            "kind": "ident",
+            "name": "y_case",
+            "span": "13:19"
+           },
+           "rhs": {
+            "kind": "index",
+            "base": {
+             "kind": "ident",
+             "name": "d",
+             "span": "13:28"
+            },
+            "index": {
+             "kind": "number",
+             "num": "'d2",
+             "span": "13:30"
+            },
+            "span": "13:28"
+           },
+           "span": "13:19"
+          },
+          "span": "13:13"
+         },
+         {
+          "labels": null,
+          "body": {
+           "kind": "assign",
+           "blocking": true,
+           "lhs": {
+            "kind": "ident",
+            "name": "y_case",
+            "span": "14:22"
+           },
+           "rhs": {
+            "kind": "index",
+            "base": {
+             "kind": "ident",
+             "name": "d",
+             "span": "14:31"
+            },
+            "index": {
+             "kind": "number",
+             "num": "'d3",
+             "span": "14:33"
+            },
+            "span": "14:31"
+           },
+           "span": "14:22"
+          },
+          "span": "14:13"
+         }
+        ],
+        "span": "10:9"
+       }
+      ],
+      "span": "9:17"
+     },
+     "span": "9:5",
+     "headSpan": "9:5"
+    },
+    {
+     "kind": "assign",
+     "lhs": {
+      "kind": "ident",
+      "name": "y_ternary",
+      "span": "18:12"
+     },
+     "rhs": {
+      "kind": "ternary",
+      "cond": {
+       "kind": "index",
+       "base": {
+        "kind": "ident",
+        "name": "sel",
+        "span": "18:24"
+       },
+       "index": {
+        "kind": "number",
+        "num": "'d1",
+        "span": "18:28"
+       },
+       "span": "18:24"
+      },
+      "then": {
+       "kind": "ternary",
+       "cond": {
+        "kind": "index",
+        "base": {
+         "kind": "ident",
+         "name": "sel",
+         "span": "18:34"
+        },
+        "index": {
+         "kind": "number",
+         "num": "'d0",
+         "span": "18:38"
+        },
+        "span": "18:34"
+       },
+       "then": {
+        "kind": "index",
+        "base": {
+         "kind": "ident",
+         "name": "d",
+         "span": "18:43"
+        },
+        "index": {
+         "kind": "number",
+         "num": "'d3",
+         "span": "18:45"
+        },
+        "span": "18:43"
+       },
+       "else": {
+        "kind": "index",
+        "base": {
+         "kind": "ident",
+         "name": "d",
+         "span": "18:50"
+        },
+        "index": {
+         "kind": "number",
+         "num": "'d2",
+         "span": "18:52"
+        },
+        "span": "18:50"
+       },
+       "span": "18:34"
+      },
+      "else": {
+       "kind": "ternary",
+       "cond": {
+        "kind": "index",
+        "base": {
+         "kind": "ident",
+         "name": "sel",
+         "span": "18:59"
+        },
+        "index": {
+         "kind": "number",
+         "num": "'d0",
+         "span": "18:63"
+        },
+        "span": "18:59"
+       },
+       "then": {
+        "kind": "index",
+        "base": {
+         "kind": "ident",
+         "name": "d",
+         "span": "18:68"
+        },
+        "index": {
+         "kind": "number",
+         "num": "'d1",
+         "span": "18:70"
+        },
+        "span": "18:68"
+       },
+       "else": {
+        "kind": "index",
+        "base": {
+         "kind": "ident",
+         "name": "d",
+         "span": "18:75"
+        },
+        "index": {
+         "kind": "number",
+         "num": "'d0",
+         "span": "18:77"
+        },
+        "span": "18:75"
+       },
+       "span": "18:59"
+      },
+      "span": "18:24"
+     },
+     "span": "18:5"
+    },
+    {
+     "kind": "always",
+     "sens": {
+      "kind": "star"
+     },
+     "body": {
+      "kind": "block",
+      "stmts": [
+       {
+        "kind": "if",
+        "cond": {
+         "kind": "binary",
+         "op": "==",
+         "left": {
+          "kind": "ident",
+          "name": "sel",
+          "span": "21:13"
+         },
+         "right": {
+          "kind": "number",
+          "num": "2'd0",
+          "span": "21:20"
+         },
+         "span": "21:13"
+        },
+        "then": {
+         "kind": "assign",
+         "blocking": true,
+         "lhs": {
+          "kind": "ident",
+          "name": "y_if",
+          "span": "21:31"
+         },
+         "rhs": {
+          "kind": "index",
+          "base": {
+           "kind": "ident",
+           "name": "d",
+           "span": "21:38"
+          },
+          "index": {
+           "kind": "number",
+           "num": "'d0",
+           "span": "21:40"
+          },
+          "span": "21:38"
+         },
+         "span": "21:31"
+        },
+        "else": {
+         "kind": "if",
+         "cond": {
+          "kind": "binary",
+          "op": "==",
+          "left": {
+           "kind": "ident",
+           "name": "sel",
+           "span": "22:18"
+          },
+          "right": {
+           "kind": "number",
+           "num": "2'd1",
+           "span": "22:25"
+          },
+          "span": "22:18"
+         },
+         "then": {
+          "kind": "assign",
+          "blocking": true,
+          "lhs": {
+           "kind": "ident",
+           "name": "y_if",
+           "span": "22:31"
+          },
+          "rhs": {
+           "kind": "index",
+           "base": {
+            "kind": "ident",
+            "name": "d",
+            "span": "22:38"
+           },
+           "index": {
+            "kind": "number",
+            "num": "'d1",
+            "span": "22:40"
+           },
+           "span": "22:38"
+          },
+          "span": "22:31"
+         },
+         "else": {
+          "kind": "if",
+          "cond": {
+           "kind": "binary",
+           "op": "==",
+           "left": {
+            "kind": "ident",
+            "name": "sel",
+            "span": "23:18"
+           },
+           "right": {
+            "kind": "number",
+            "num": "2'd2",
+            "span": "23:25"
+           },
+           "span": "23:18"
+          },
+          "then": {
+           "kind": "assign",
+           "blocking": true,
+           "lhs": {
+            "kind": "ident",
+            "name": "y_if",
+            "span": "23:31"
+           },
+           "rhs": {
+            "kind": "index",
+            "base": {
+             "kind": "ident",
+             "name": "d",
+             "span": "23:38"
+            },
+            "index": {
+             "kind": "number",
+             "num": "'d2",
+             "span": "23:40"
+            },
+            "span": "23:38"
+           },
+           "span": "23:31"
+          },
+          "else": {
+           "kind": "assign",
+           "blocking": true,
+           "lhs": {
+            "kind": "ident",
+            "name": "y_if",
+            "span": "24:31"
+           },
+           "rhs": {
+            "kind": "index",
+            "base": {
+             "kind": "ident",
+             "name": "d",
+             "span": "24:38"
+            },
+            "index": {
+             "kind": "number",
+             "num": "'d3",
+             "span": "24:40"
+            },
+            "span": "24:38"
+           },
+           "span": "24:31"
+          },
+          "span": "23:14"
+         },
+         "span": "22:14"
+        },
+        "span": "21:9"
+       }
+      ],
+      "span": "20:17"
+     },
+     "span": "20:5",
+     "headSpan": "20:5"
+    }
+   ],
+   "span": "2:1",
+   "nameSpan": "2:8",
+   "ansi": true
+  }
+ ]
+}"
+`;
+
+exports[`parser golden ASTs > parses pipeline.v 1`] = `
+"{
+ "modules": [
+  {
+   "name": "pipeline",
+   "ports": [
+    {
+     "name": "clk",
+     "span": "4:22"
+    },
+    {
+     "name": "a",
+     "span": "5:22"
+    },
+    {
+     "name": "b",
+     "span": "5:25"
+    },
+    {
+     "name": "c",
+     "span": "5:28"
+    },
+    {
+     "name": "d",
+     "span": "5:31"
+    },
+    {
+     "name": "y",
+     "span": "6:22"
+    }
+   ],
+   "headerParams": [
+    {
+     "kind": "param",
+     "local": false,
+     "name": "PIPELINE",
+     "value": {
+      "kind": "number",
+      "num": "'d0",
+      "span": "3:40"
+     },
+     "span": "3:29"
+    }
+   ],
+   "items": [
+    {
+     "kind": "decl",
+     "dir": "input",
+     "type": "wire",
+     "names": [
+      {
+       "name": "clk",
+       "span": "4:22"
+      }
+     ],
+     "span": "4:5"
+    },
+    {
+     "kind": "decl",
+     "dir": "input",
+     "type": "wire",
+     "range": {
+      "msb": {
+       "kind": "number",
+       "num": "'d7",
+       "span": "5:17"
+      },
+      "lsb": {
+       "kind": "number",
+       "num": "'d0",
+       "span": "5:19"
+      },
+      "span": "5:16"
+     },
+     "names": [
+      {
+       "name": "a",
+       "span": "5:22"
+      },
+      {
+       "name": "b",
+       "span": "5:25"
+      },
+      {
+       "name": "c",
+       "span": "5:28"
+      },
+      {
+       "name": "d",
+       "span": "5:31"
+      }
+     ],
+     "span": "5:5"
+    },
+    {
+     "kind": "decl",
+     "dir": "output",
+     "type": "reg",
+     "range": {
+      "msb": {
+       "kind": "number",
+       "num": "'d9",
+       "span": "6:17"
+      },
+      "lsb": {
+       "kind": "number",
+       "num": "'d0",
+       "span": "6:19"
+      },
+      "span": "6:16"
+     },
+     "names": [
+      {
+       "name": "y",
+       "span": "6:22"
+      }
+     ],
+     "span": "6:5"
+    },
+    {
+     "kind": "decl",
+     "type": "reg",
+     "range": {
+      "msb": {
+       "kind": "number",
+       "num": "'d7",
+       "span": "8:10"
+      },
+      "lsb": {
+       "kind": "number",
+       "num": "'d0",
+       "span": "8:12"
+      },
+      "span": "8:9"
+     },
+     "names": [
+      {
+       "name": "a_q",
+       "span": "8:15"
+      },
+      {
+       "name": "b_q",
+       "span": "8:20"
+      },
+      {
+       "name": "c_q",
+       "span": "8:25"
+      },
+      {
+       "name": "d_q",
+       "span": "8:30"
+      }
+     ],
+     "span": "8:5"
+    },
+    {
+     "kind": "decl",
+     "type": "reg",
+     "range": {
+      "msb": {
+       "kind": "number",
+       "num": "'d8",
+       "span": "9:10"
+      },
+      "lsb": {
+       "kind": "number",
+       "num": "'d0",
+       "span": "9:12"
+      },
+      "span": "9:9"
+     },
+     "names": [
+      {
+       "name": "ab_q",
+       "span": "9:15"
+      },
+      {
+       "name": "cd_q",
+       "span": "9:21"
+      }
+     ],
+     "span": "9:5"
+    },
+    {
+     "kind": "decl",
+     "type": "wire",
+     "range": {
+      "msb": {
+       "kind": "number",
+       "num": "'d8",
+       "span": "10:11"
+      },
+      "lsb": {
+       "kind": "number",
+       "num": "'d0",
+       "span": "10:13"
+      },
+      "span": "10:10"
+     },
+     "names": [
+      {
+       "name": "ab",
+       "span": "10:16",
+       "init": {
+        "kind": "binary",
+        "op": "+",
+        "left": {
+         "kind": "ident",
+         "name": "a_q",
+         "span": "10:21"
+        },
+        "right": {
+         "kind": "ident",
+         "name": "b_q",
+         "span": "10:27"
+        },
+        "span": "10:21"
+       }
+      }
+     ],
+     "span": "10:5"
+    },
+    {
+     "kind": "decl",
+     "type": "wire",
+     "range": {
+      "msb": {
+       "kind": "number",
+       "num": "'d8",
+       "span": "11:11"
+      },
+      "lsb": {
+       "kind": "number",
+       "num": "'d0",
+       "span": "11:13"
+      },
+      "span": "11:10"
+     },
+     "names": [
+      {
+       "name": "cd",
+       "span": "11:16",
+       "init": {
+        "kind": "binary",
+        "op": "+",
+        "left": {
+         "kind": "ident",
+         "name": "c_q",
+         "span": "11:21"
+        },
+        "right": {
+         "kind": "ident",
+         "name": "d_q",
+         "span": "11:27"
+        },
+        "span": "11:21"
+       }
+      }
+     ],
+     "span": "11:5"
+    },
+    {
+     "kind": "always",
+     "sens": {
+      "kind": "edges",
+      "edges": [
+       {
+        "edge": "posedge",
+        "signal": "clk",
+        "span": "13:14"
+       }
+      ]
+     },
+     "body": {
+      "kind": "block",
+      "stmts": [
+       {
+        "kind": "assign",
+        "blocking": false,
+        "lhs": {
+         "kind": "ident",
+         "name": "a_q",
+         "span": "14:9"
+        },
+        "rhs": {
+         "kind": "ident",
+         "name": "a",
+         "span": "14:16"
+        },
+        "span": "14:9"
+       },
+       {
+        "kind": "assign",
+        "blocking": false,
+        "lhs": {
+         "kind": "ident",
+         "name": "b_q",
+         "span": "14:19"
+        },
+        "rhs": {
+         "kind": "ident",
+         "name": "b",
+         "span": "14:26"
+        },
+        "span": "14:19"
+       },
+       {
+        "kind": "assign",
+        "blocking": false,
+        "lhs": {
+         "kind": "ident",
+         "name": "c_q",
+         "span": "14:29"
+        },
+        "rhs": {
+         "kind": "ident",
+         "name": "c",
+         "span": "14:36"
+        },
+        "span": "14:29"
+       },
+       {
+        "kind": "assign",
+        "blocking": false,
+        "lhs": {
+         "kind": "ident",
+         "name": "d_q",
+         "span": "14:39"
+        },
+        "rhs": {
+         "kind": "ident",
+         "name": "d",
+         "span": "14:46"
+        },
+        "span": "14:39"
+       },
+       {
+        "kind": "assign",
+        "blocking": false,
+        "lhs": {
+         "kind": "ident",
+         "name": "ab_q",
+         "span": "15:9"
+        },
+        "rhs": {
+         "kind": "ident",
+         "name": "ab",
+         "span": "15:17"
+        },
+        "span": "15:9"
+       },
+       {
+        "kind": "assign",
+        "blocking": false,
+        "lhs": {
+         "kind": "ident",
+         "name": "cd_q",
+         "span": "16:9"
+        },
+        "rhs": {
+         "kind": "ident",
+         "name": "cd",
+         "span": "16:17"
+        },
+        "span": "16:9"
+       }
+      ],
+      "span": "13:27"
+     },
+     "span": "13:5",
+     "headSpan": "13:5"
+    },
+    {
+     "kind": "genif",
+     "cond": {
+      "kind": "ident",
+      "name": "PIPELINE",
+      "span": "20:13"
+     },
+     "then": [
+      {
+       "kind": "always",
+       "sens": {
+        "kind": "edges",
+        "edges": [
+         {
+          "edge": "posedge",
+          "signal": "clk",
+          "span": "21:22"
+         }
+        ]
+       },
+       "body": {
+        "kind": "assign",
+        "blocking": false,
+        "lhs": {
+         "kind": "ident",
+         "name": "y",
+         "span": "21:35"
+        },
+        "rhs": {
+         "kind": "binary",
+         "op": "+",
+         "left": {
+          "kind": "ident",
+          "name": "ab_q",
+          "span": "21:40"
+         },
+         "right": {
+          "kind": "ident",
+          "name": "cd_q",
+          "span": "21:47"
+         },
+         "span": "21:40"
+        },
+        "span": "21:35"
+       },
+       "span": "21:13",
+       "headSpan": "21:13"
+      }
+     ],
+     "else": [
+      {
+       "kind": "always",
+       "sens": {
+        "kind": "edges",
+        "edges": [
+         {
+          "edge": "posedge",
+          "signal": "clk",
+          "span": "23:22"
+         }
+        ]
+       },
+       "body": {
+        "kind": "assign",
+        "blocking": false,
+        "lhs": {
+         "kind": "ident",
+         "name": "y",
+         "span": "23:35"
+        },
+        "rhs": {
+         "kind": "binary",
+         "op": "+",
+         "left": {
+          "kind": "ident",
+          "name": "ab",
+          "span": "23:40"
+         },
+         "right": {
+          "kind": "ident",
+          "name": "cd",
+          "span": "23:45"
+         },
+         "span": "23:40"
+        },
+        "span": "23:35"
+       },
+       "span": "23:13",
+       "headSpan": "23:13"
+      }
+     ],
+     "label": "flat",
+     "span": "20:9"
+    }
+   ],
+   "span": "3:1",
+   "nameSpan": "3:8",
+   "ansi": true
+  }
+ ]
+}"
+`;
+
+exports[`parser golden ASTs > parses ripple4.v 1`] = `
+"{
+ "modules": [
+  {
+   "name": "full_adder",
+   "ports": [
+    {
+     "name": "a",
+     "span": "2:26"
+    },
+    {
+     "name": "b",
+     "span": "2:35"
+    },
+    {
+     "name": "cin",
+     "span": "2:44"
+    },
+    {
+     "name": "sum",
+     "span": "2:56"
+    },
+    {
+     "name": "cout",
+     "span": "2:68"
+    }
+   ],
+   "headerParams": [],
+   "items": [
+    {
+     "kind": "decl",
+     "dir": "input",
+     "type": "wire",
+     "names": [
+      {
+       "name": "a",
+       "span": "2:26"
+      }
+     ],
+     "span": "2:20"
+    },
+    {
+     "kind": "decl",
+     "dir": "input",
+     "type": "wire",
+     "names": [
+      {
+       "name": "b",
+       "span": "2:35"
+      }
+     ],
+     "span": "2:29"
+    },
+    {
+     "kind": "decl",
+     "dir": "input",
+     "type": "wire",
+     "names": [
+      {
+       "name": "cin",
+       "span": "2:44"
+      }
+     ],
+     "span": "2:38"
+    },
+    {
+     "kind": "decl",
+     "dir": "output",
+     "type": "wire",
+     "names": [
+      {
+       "name": "sum",
+       "span": "2:56"
+      }
+     ],
+     "span": "2:49"
+    },
+    {
+     "kind": "decl",
+     "dir": "output",
+     "type": "wire",
+     "names": [
+      {
+       "name": "cout",
+       "span": "2:68"
+      }
+     ],
+     "span": "2:61"
+    },
+    {
+     "kind": "assign",
+     "lhs": {
+      "kind": "ident",
+      "name": "sum",
+      "span": "3:12"
+     },
+     "rhs": {
+      "kind": "binary",
+      "op": "^",
+      "left": {
+       "kind": "binary",
+       "op": "^",
+       "left": {
+        "kind": "ident",
+        "name": "a",
+        "span": "3:19"
+       },
+       "right": {
+        "kind": "ident",
+        "name": "b",
+        "span": "3:23"
+       },
+       "span": "3:19"
+      },
+      "right": {
+       "kind": "ident",
+       "name": "cin",
+       "span": "3:27"
+      },
+      "span": "3:19"
+     },
+     "span": "3:5"
+    },
+    {
+     "kind": "assign",
+     "lhs": {
+      "kind": "ident",
+      "name": "cout",
+      "span": "4:12"
+     },
+     "rhs": {
+      "kind": "binary",
+      "op": "|",
+      "left": {
+       "kind": "binary",
+       "op": "&",
+       "left": {
+        "kind": "ident",
+        "name": "a",
+        "span": "4:20"
+       },
+       "right": {
+        "kind": "ident",
+        "name": "b",
+        "span": "4:24"
+       },
+       "span": "4:20"
+      },
+      "right": {
+       "kind": "binary",
+       "op": "&",
+       "left": {
+        "kind": "ident",
+        "name": "cin",
+        "span": "4:30"
+       },
+       "right": {
+        "kind": "binary",
+        "op": "^",
+        "left": {
+         "kind": "ident",
+         "name": "a",
+         "span": "4:37"
+        },
+        "right": {
+         "kind": "ident",
+         "name": "b",
+         "span": "4:41"
+        },
+        "span": "4:37"
+       },
+       "span": "4:30"
+      },
+      "span": "4:20"
+     },
+     "span": "4:5"
+    }
+   ],
+   "span": "2:1",
+   "nameSpan": "2:8",
+   "ansi": true
+  },
+  {
+   "name": "ripple4",
+   "ports": [
+    {
+     "name": "a",
+     "span": "8:18"
+    },
+    {
+     "name": "b",
+     "span": "9:18"
+    },
+    {
+     "name": "cin",
+     "span": "10:18"
+    },
+    {
+     "name": "sum",
+     "span": "11:18"
+    },
+    {
+     "name": "cout",
+     "span": "12:18"
+    }
+   ],
+   "headerParams": [],
+   "items": [
+    {
+     "kind": "decl",
+     "dir": "input",
+     "type": "wire",
+     "range": {
+      "msb": {
+       "kind": "number",
+       "num": "'d3",
+       "span": "8:13"
+      },
+      "lsb": {
+       "kind": "number",
+       "num": "'d0",
+       "span": "8:15"
+      },
+      "span": "8:12"
+     },
+     "names": [
+      {
+       "name": "a",
+       "span": "8:18"
+      }
+     ],
+     "span": "8:5"
+    },
+    {
+     "kind": "decl",
+     "dir": "input",
+     "type": "wire",
+     "range": {
+      "msb": {
+       "kind": "number",
+       "num": "'d3",
+       "span": "9:13"
+      },
+      "lsb": {
+       "kind": "number",
+       "num": "'d0",
+       "span": "9:15"
+      },
+      "span": "9:12"
+     },
+     "names": [
+      {
+       "name": "b",
+       "span": "9:18"
+      }
+     ],
+     "span": "9:5"
+    },
+    {
+     "kind": "decl",
+     "dir": "input",
+     "type": "wire",
+     "names": [
+      {
+       "name": "cin",
+       "span": "10:18"
+      }
+     ],
+     "span": "10:5"
+    },
+    {
+     "kind": "decl",
+     "dir": "output",
+     "type": "wire",
+     "range": {
+      "msb": {
+       "kind": "number",
+       "num": "'d3",
+       "span": "11:13"
+      },
+      "lsb": {
+       "kind": "number",
+       "num": "'d0",
+       "span": "11:15"
+      },
+      "span": "11:12"
+     },
+     "names": [
+      {
+       "name": "sum",
+       "span": "11:18"
+      }
+     ],
+     "span": "11:5"
+    },
+    {
+     "kind": "decl",
+     "dir": "output",
+     "type": "wire",
+     "names": [
+      {
+       "name": "cout",
+       "span": "12:18"
+      }
+     ],
+     "span": "12:5"
+    },
+    {
+     "kind": "decl",
+     "type": "wire",
+     "names": [
+      {
+       "name": "c1",
+       "span": "14:10"
+      },
+      {
+       "name": "c2",
+       "span": "14:14"
+      },
+      {
+       "name": "c3",
+       "span": "14:18"
+      }
+     ],
+     "span": "14:5"
+    },
+    {
+     "kind": "instance",
+     "moduleName": "full_adder",
+     "params": [],
+     "instName": "fa0",
+     "conns": [
+      {
+       "port": "a",
+       "expr": {
+        "kind": "index",
+        "base": {
+         "kind": "ident",
+         "name": "a",
+         "span": "15:24"
+        },
+        "index": {
+         "kind": "number",
+         "num": "'d0",
+         "span": "15:26"
+        },
+        "span": "15:24"
+       },
+       "span": "15:21"
+      },
+      {
+       "port": "b",
+       "expr": {
+        "kind": "index",
+        "base": {
+         "kind": "ident",
+         "name": "b",
+         "span": "15:34"
+        },
+        "index": {
+         "kind": "number",
+         "num": "'d0",
+         "span": "15:36"
+        },
+        "span": "15:34"
+       },
+       "span": "15:31"
+      },
+      {
+       "port": "cin",
+       "expr": {
+        "kind": "ident",
+        "name": "cin",
+        "span": "15:46"
+       },
+       "span": "15:41"
+      },
+      {
+       "port": "sum",
+       "expr": {
+        "kind": "index",
+        "base": {
+         "kind": "ident",
+         "name": "sum",
+         "span": "15:57"
+        },
+        "index": {
+         "kind": "number",
+         "num": "'d0",
+         "span": "15:61"
+        },
+        "span": "15:57"
+       },
+       "span": "15:52"
+      },
+      {
+       "port": "cout",
+       "expr": {
+        "kind": "ident",
+        "name": "c1",
+        "span": "15:72"
+       },
+       "span": "15:66"
+      }
+     ],
+     "span": "15:5"
+    },
+    {
+     "kind": "instance",
+     "moduleName": "full_adder",
+     "params": [],
+     "instName": "fa1",
+     "conns": [
+      {
+       "port": "a",
+       "expr": {
+        "kind": "index",
+        "base": {
+         "kind": "ident",
+         "name": "a",
+         "span": "16:24"
+        },
+        "index": {
+         "kind": "number",
+         "num": "'d1",
+         "span": "16:26"
+        },
+        "span": "16:24"
+       },
+       "span": "16:21"
+      },
+      {
+       "port": "b",
+       "expr": {
+        "kind": "index",
+        "base": {
+         "kind": "ident",
+         "name": "b",
+         "span": "16:34"
+        },
+        "index": {
+         "kind": "number",
+         "num": "'d1",
+         "span": "16:36"
+        },
+        "span": "16:34"
+       },
+       "span": "16:31"
+      },
+      {
+       "port": "cin",
+       "expr": {
+        "kind": "ident",
+        "name": "c1",
+        "span": "16:46"
+       },
+       "span": "16:41"
+      },
+      {
+       "port": "sum",
+       "expr": {
+        "kind": "index",
+        "base": {
+         "kind": "ident",
+         "name": "sum",
+         "span": "16:57"
+        },
+        "index": {
+         "kind": "number",
+         "num": "'d1",
+         "span": "16:61"
+        },
+        "span": "16:57"
+       },
+       "span": "16:52"
+      },
+      {
+       "port": "cout",
+       "expr": {
+        "kind": "ident",
+        "name": "c2",
+        "span": "16:72"
+       },
+       "span": "16:66"
+      }
+     ],
+     "span": "16:5"
+    },
+    {
+     "kind": "instance",
+     "moduleName": "full_adder",
+     "params": [],
+     "instName": "fa2",
+     "conns": [
+      {
+       "port": "a",
+       "expr": {
+        "kind": "index",
+        "base": {
+         "kind": "ident",
+         "name": "a",
+         "span": "17:24"
+        },
+        "index": {
+         "kind": "number",
+         "num": "'d2",
+         "span": "17:26"
+        },
+        "span": "17:24"
+       },
+       "span": "17:21"
+      },
+      {
+       "port": "b",
+       "expr": {
+        "kind": "index",
+        "base": {
+         "kind": "ident",
+         "name": "b",
+         "span": "17:34"
+        },
+        "index": {
+         "kind": "number",
+         "num": "'d2",
+         "span": "17:36"
+        },
+        "span": "17:34"
+       },
+       "span": "17:31"
+      },
+      {
+       "port": "cin",
+       "expr": {
+        "kind": "ident",
+        "name": "c2",
+        "span": "17:46"
+       },
+       "span": "17:41"
+      },
+      {
+       "port": "sum",
+       "expr": {
+        "kind": "index",
+        "base": {
+         "kind": "ident",
+         "name": "sum",
+         "span": "17:57"
+        },
+        "index": {
+         "kind": "number",
+         "num": "'d2",
+         "span": "17:61"
+        },
+        "span": "17:57"
+       },
+       "span": "17:52"
+      },
+      {
+       "port": "cout",
+       "expr": {
+        "kind": "ident",
+        "name": "c3",
+        "span": "17:72"
+       },
+       "span": "17:66"
+      }
+     ],
+     "span": "17:5"
+    },
+    {
+     "kind": "instance",
+     "moduleName": "full_adder",
+     "params": [],
+     "instName": "fa3",
+     "conns": [
+      {
+       "port": null,
+       "expr": {
+        "kind": "index",
+        "base": {
+         "kind": "ident",
+         "name": "a",
+         "span": "18:21"
+        },
+        "index": {
+         "kind": "number",
+         "num": "'d3",
+         "span": "18:23"
+        },
+        "span": "18:21"
+       },
+       "span": "18:21"
+      },
+      {
+       "port": null,
+       "expr": {
+        "kind": "index",
+        "base": {
+         "kind": "ident",
+         "name": "b",
+         "span": "18:27"
+        },
+        "index": {
+         "kind": "number",
+         "num": "'d3",
+         "span": "18:29"
+        },
+        "span": "18:27"
+       },
+       "span": "18:27"
+      },
+      {
+       "port": null,
+       "expr": {
+        "kind": "ident",
+        "name": "c3",
+        "span": "18:33"
+       },
+       "span": "18:33"
+      },
+      {
+       "port": null,
+       "expr": {
+        "kind": "index",
+        "base": {
+         "kind": "ident",
+         "name": "sum",
+         "span": "18:37"
+        },
+        "index": {
+         "kind": "number",
+         "num": "'d3",
+         "span": "18:41"
+        },
+        "span": "18:37"
+       },
+       "span": "18:37"
+      },
+      {
+       "port": null,
+       "expr": {
+        "kind": "ident",
+        "name": "cout",
+        "span": "18:45"
+       },
+       "span": "18:45"
+      }
+     ],
+     "span": "18:5"
+    }
+   ],
+   "span": "7:1",
+   "nameSpan": "7:8",
+   "ansi": true
+  }
+ ]
+}"
+`;
+
+exports[`parser golden ASTs > parses seg7.v 1`] = `
+"{
+ "modules": [
+  {
+   "name": "seg7",
+   "ports": [
+    {
+     "name": "hex",
+     "span": "3:22"
+    },
+    {
+     "name": "seg",
+     "span": "4:22"
+    }
+   ],
+   "headerParams": [],
+   "items": [
+    {
+     "kind": "decl",
+     "dir": "input",
+     "type": "wire",
+     "range": {
+      "msb": {
+       "kind": "number",
+       "num": "'d3",
+       "span": "3:17"
+      },
+      "lsb": {
+       "kind": "number",
+       "num": "'d0",
+       "span": "3:19"
+      },
+      "span": "3:16"
+     },
+     "names": [
+      {
+       "name": "hex",
+       "span": "3:22"
+      }
+     ],
+     "span": "3:5"
+    },
+    {
+     "kind": "decl",
+     "dir": "output",
+     "type": "reg",
+     "range": {
+      "msb": {
+       "kind": "number",
+       "num": "'d6",
+       "span": "4:17"
+      },
+      "lsb": {
+       "kind": "number",
+       "num": "'d0",
+       "span": "4:19"
+      },
+      "span": "4:16"
+     },
+     "names": [
+      {
+       "name": "seg",
+       "span": "4:22"
+      }
+     ],
+     "span": "4:5"
+    },
+    {
+     "kind": "always",
+     "sens": {
+      "kind": "star"
+     },
+     "body": {
+      "kind": "block",
+      "stmts": [
+       {
+        "kind": "case",
+        "caseKind": "case",
+        "expr": {
+         "kind": "ident",
+         "name": "hex",
+         "span": "7:15"
+        },
+        "items": [
+         {
+          "labels": [
+           {
+            "kind": "number",
+            "num": "4'h0",
+            "span": "8:13"
+           }
+          ],
+          "body": {
+           "kind": "assign",
+           "blocking": true,
+           "lhs": {
+            "kind": "ident",
+            "name": "seg",
+            "span": "8:19"
+           },
+           "rhs": {
+            "kind": "number",
+            "num": "7'b63",
+            "span": "8:25"
+           },
+           "span": "8:19"
+          },
+          "span": "8:13"
+         },
+         {
+          "labels": [
+           {
+            "kind": "number",
+            "num": "4'h1",
+            "span": "9:13"
+           }
+          ],
+          "body": {
+           "kind": "assign",
+           "blocking": true,
+           "lhs": {
+            "kind": "ident",
+            "name": "seg",
+            "span": "9:19"
+           },
+           "rhs": {
+            "kind": "number",
+            "num": "7'b6",
+            "span": "9:25"
+           },
+           "span": "9:19"
+          },
+          "span": "9:13"
+         },
+         {
+          "labels": [
+           {
+            "kind": "number",
+            "num": "4'h2",
+            "span": "10:13"
+           }
+          ],
+          "body": {
+           "kind": "assign",
+           "blocking": true,
+           "lhs": {
+            "kind": "ident",
+            "name": "seg",
+            "span": "10:19"
+           },
+           "rhs": {
+            "kind": "number",
+            "num": "7'b91",
+            "span": "10:25"
+           },
+           "span": "10:19"
+          },
+          "span": "10:13"
+         },
+         {
+          "labels": [
+           {
+            "kind": "number",
+            "num": "4'h3",
+            "span": "11:13"
+           }
+          ],
+          "body": {
+           "kind": "assign",
+           "blocking": true,
+           "lhs": {
+            "kind": "ident",
+            "name": "seg",
+            "span": "11:19"
+           },
+           "rhs": {
+            "kind": "number",
+            "num": "7'b79",
+            "span": "11:25"
+           },
+           "span": "11:19"
+          },
+          "span": "11:13"
+         },
+         {
+          "labels": [
+           {
+            "kind": "number",
+            "num": "4'h4",
+            "span": "12:13"
+           }
+          ],
+          "body": {
+           "kind": "assign",
+           "blocking": true,
+           "lhs": {
+            "kind": "ident",
+            "name": "seg",
+            "span": "12:19"
+           },
+           "rhs": {
+            "kind": "number",
+            "num": "7'b102",
+            "span": "12:25"
+           },
+           "span": "12:19"
+          },
+          "span": "12:13"
+         },
+         {
+          "labels": [
+           {
+            "kind": "number",
+            "num": "4'h5",
+            "span": "13:13"
+           }
+          ],
+          "body": {
+           "kind": "assign",
+           "blocking": true,
+           "lhs": {
+            "kind": "ident",
+            "name": "seg",
+            "span": "13:19"
+           },
+           "rhs": {
+            "kind": "number",
+            "num": "7'b109",
+            "span": "13:25"
+           },
+           "span": "13:19"
+          },
+          "span": "13:13"
+         },
+         {
+          "labels": [
+           {
+            "kind": "number",
+            "num": "4'h6",
+            "span": "14:13"
+           }
+          ],
+          "body": {
+           "kind": "assign",
+           "blocking": true,
+           "lhs": {
+            "kind": "ident",
+            "name": "seg",
+            "span": "14:19"
+           },
+           "rhs": {
+            "kind": "number",
+            "num": "7'b125",
+            "span": "14:25"
+           },
+           "span": "14:19"
+          },
+          "span": "14:13"
+         },
+         {
+          "labels": [
+           {
+            "kind": "number",
+            "num": "4'h7",
+            "span": "15:13"
+           }
+          ],
+          "body": {
+           "kind": "assign",
+           "blocking": true,
+           "lhs": {
+            "kind": "ident",
+            "name": "seg",
+            "span": "15:19"
+           },
+           "rhs": {
+            "kind": "number",
+            "num": "7'b7",
+            "span": "15:25"
+           },
+           "span": "15:19"
+          },
+          "span": "15:13"
+         },
+         {
+          "labels": [
+           {
+            "kind": "number",
+            "num": "4'h8",
+            "span": "16:13"
+           }
+          ],
+          "body": {
+           "kind": "assign",
+           "blocking": true,
+           "lhs": {
+            "kind": "ident",
+            "name": "seg",
+            "span": "16:19"
+           },
+           "rhs": {
+            "kind": "number",
+            "num": "7'b127",
+            "span": "16:25"
+           },
+           "span": "16:19"
+          },
+          "span": "16:13"
+         },
+         {
+          "labels": [
+           {
+            "kind": "number",
+            "num": "4'h9",
+            "span": "17:13"
+           }
+          ],
+          "body": {
+           "kind": "assign",
+           "blocking": true,
+           "lhs": {
+            "kind": "ident",
+            "name": "seg",
+            "span": "17:19"
+           },
+           "rhs": {
+            "kind": "number",
+            "num": "7'b111",
+            "span": "17:25"
+           },
+           "span": "17:19"
+          },
+          "span": "17:13"
+         },
+         {
+          "labels": [
+           {
+            "kind": "number",
+            "num": "4'h10",
+            "span": "18:13"
+           }
+          ],
+          "body": {
+           "kind": "assign",
+           "blocking": true,
+           "lhs": {
+            "kind": "ident",
+            "name": "seg",
+            "span": "18:19"
+           },
+           "rhs": {
+            "kind": "number",
+            "num": "7'b119",
+            "span": "18:25"
+           },
+           "span": "18:19"
+          },
+          "span": "18:13"
+         },
+         {
+          "labels": [
+           {
+            "kind": "number",
+            "num": "4'h11",
+            "span": "19:13"
+           }
+          ],
+          "body": {
+           "kind": "assign",
+           "blocking": true,
+           "lhs": {
+            "kind": "ident",
+            "name": "seg",
+            "span": "19:19"
+           },
+           "rhs": {
+            "kind": "number",
+            "num": "7'b124",
+            "span": "19:25"
+           },
+           "span": "19:19"
+          },
+          "span": "19:13"
+         },
+         {
+          "labels": [
+           {
+            "kind": "number",
+            "num": "4'h12",
+            "span": "20:13"
+           }
+          ],
+          "body": {
+           "kind": "assign",
+           "blocking": true,
+           "lhs": {
+            "kind": "ident",
+            "name": "seg",
+            "span": "20:19"
+           },
+           "rhs": {
+            "kind": "number",
+            "num": "7'b57",
+            "span": "20:25"
+           },
+           "span": "20:19"
+          },
+          "span": "20:13"
+         },
+         {
+          "labels": [
+           {
+            "kind": "number",
+            "num": "4'h13",
+            "span": "21:13"
+           }
+          ],
+          "body": {
+           "kind": "assign",
+           "blocking": true,
+           "lhs": {
+            "kind": "ident",
+            "name": "seg",
+            "span": "21:19"
+           },
+           "rhs": {
+            "kind": "number",
+            "num": "7'b94",
+            "span": "21:25"
+           },
+           "span": "21:19"
+          },
+          "span": "21:13"
+         },
+         {
+          "labels": [
+           {
+            "kind": "number",
+            "num": "4'h14",
+            "span": "22:13"
+           }
+          ],
+          "body": {
+           "kind": "assign",
+           "blocking": true,
+           "lhs": {
+            "kind": "ident",
+            "name": "seg",
+            "span": "22:19"
+           },
+           "rhs": {
+            "kind": "number",
+            "num": "7'b121",
+            "span": "22:25"
+           },
+           "span": "22:19"
+          },
+          "span": "22:13"
+         },
+         {
+          "labels": null,
+          "body": {
+           "kind": "assign",
+           "blocking": true,
+           "lhs": {
+            "kind": "ident",
+            "name": "seg",
+            "span": "23:22"
+           },
+           "rhs": {
+            "kind": "number",
+            "num": "7'b113",
+            "span": "23:28"
+           },
+           "span": "23:22"
+          },
+          "span": "23:13"
+         }
+        ],
+        "span": "7:9"
+       }
+      ],
+      "span": "6:17"
+     },
+     "span": "6:5",
+     "headSpan": "6:5"
+    }
+   ],
+   "span": "2:1",
+   "nameSpan": "2:8",
+   "ansi": true
+  }
+ ]
+}"
+`;
+
+exports[`parser golden ASTs > parses traffic.v 1`] = `
+"{
+ "modules": [
+  {
+   "name": "traffic",
+   "ports": [
+    {
+     "name": "clk",
+     "span": "3:22"
+    },
+    {
+     "name": "rst_n",
+     "span": "4:22"
+    },
+    {
+     "name": "car_waiting",
+     "span": "5:22"
+    },
+    {
+     "name": "main_light",
+     "span": "6:22"
+    },
+    {
+     "name": "side_light",
+     "span": "7:22"
+    }
+   ],
+   "headerParams": [],
+   "items": [
+    {
+     "kind": "decl",
+     "dir": "input",
+     "type": "wire",
+     "names": [
+      {
+       "name": "clk",
+       "span": "3:22"
+      }
+     ],
+     "span": "3:5"
+    },
+    {
+     "kind": "decl",
+     "dir": "input",
+     "type": "wire",
+     "names": [
+      {
+       "name": "rst_n",
+       "span": "4:22"
+      }
+     ],
+     "span": "4:5"
+    },
+    {
+     "kind": "decl",
+     "dir": "input",
+     "type": "wire",
+     "names": [
+      {
+       "name": "car_waiting",
+       "span": "5:22"
+      }
+     ],
+     "span": "5:5"
+    },
+    {
+     "kind": "decl",
+     "dir": "output",
+     "type": "reg",
+     "range": {
+      "msb": {
+       "kind": "number",
+       "num": "'d2",
+       "span": "6:17"
+      },
+      "lsb": {
+       "kind": "number",
+       "num": "'d0",
+       "span": "6:19"
+      },
+      "span": "6:16"
+     },
+     "names": [
+      {
+       "name": "main_light",
+       "span": "6:22"
+      }
+     ],
+     "span": "6:5"
+    },
+    {
+     "kind": "decl",
+     "dir": "output",
+     "type": "reg",
+     "range": {
+      "msb": {
+       "kind": "number",
+       "num": "'d2",
+       "span": "7:17"
+      },
+      "lsb": {
+       "kind": "number",
+       "num": "'d0",
+       "span": "7:19"
+      },
+      "span": "7:16"
+     },
+     "names": [
+      {
+       "name": "side_light",
+       "span": "7:22"
+      }
+     ],
+     "span": "7:5"
+    },
+    {
+     "kind": "param",
+     "local": true,
+     "name": "MAIN_GO",
+     "value": {
+      "kind": "number",
+      "num": "2'd0",
+      "span": "9:26"
+     },
+     "span": "9:16"
+    },
+    {
+     "kind": "param",
+     "local": true,
+     "name": "MAIN_SLOW",
+     "value": {
+      "kind": "number",
+      "num": "2'd1",
+      "span": "9:44"
+     },
+     "span": "9:32"
+    },
+    {
+     "kind": "param",
+     "local": true,
+     "name": "SIDE_GO",
+     "value": {
+      "kind": "number",
+      "num": "2'd2",
+      "span": "9:60"
+     },
+     "span": "9:50"
+    },
+    {
+     "kind": "param",
+     "local": true,
+     "name": "SIDE_SLOW",
+     "value": {
+      "kind": "number",
+      "num": "2'd3",
+      "span": "9:78"
+     },
+     "span": "9:66"
+    },
+    {
+     "kind": "decl",
+     "type": "reg",
+     "range": {
+      "msb": {
+       "kind": "number",
+       "num": "'d1",
+       "span": "11:10"
+      },
+      "lsb": {
+       "kind": "number",
+       "num": "'d0",
+       "span": "11:12"
+      },
+      "span": "11:9"
+     },
+     "names": [
+      {
+       "name": "state",
+       "span": "11:15"
+      }
+     ],
+     "span": "11:5"
+    },
+    {
+     "kind": "decl",
+     "type": "reg",
+     "range": {
+      "msb": {
+       "kind": "number",
+       "num": "'d1",
+       "span": "12:10"
+      },
+      "lsb": {
+       "kind": "number",
+       "num": "'d0",
+       "span": "12:12"
+      },
+      "span": "12:9"
+     },
+     "names": [
+      {
+       "name": "next_state",
+       "span": "12:15"
+      }
+     ],
+     "span": "12:5"
+    },
+    {
+     "kind": "decl",
+     "type": "reg",
+     "range": {
+      "msb": {
+       "kind": "number",
+       "num": "'d2",
+       "span": "13:10"
+      },
+      "lsb": {
+       "kind": "number",
+       "num": "'d0",
+       "span": "13:12"
+      },
+      "span": "13:9"
+     },
+     "names": [
+      {
+       "name": "timer",
+       "span": "13:15"
+      }
+     ],
+     "span": "13:5"
+    },
+    {
+     "kind": "always",
+     "sens": {
+      "kind": "edges",
+      "edges": [
+       {
+        "edge": "posedge",
+        "signal": "clk",
+        "span": "15:14"
+       },
+       {
+        "edge": "negedge",
+        "signal": "rst_n",
+        "span": "15:29"
+       }
+      ]
+     },
+     "body": {
+      "kind": "block",
+      "stmts": [
+       {
+        "kind": "if",
+        "cond": {
+         "kind": "unary",
+         "op": "!",
+         "arg": {
+          "kind": "ident",
+          "name": "rst_n",
+          "span": "16:14"
+         },
+         "span": "16:13"
+        },
+        "then": {
+         "kind": "block",
+         "stmts": [
+          {
+           "kind": "assign",
+           "blocking": false,
+           "lhs": {
+            "kind": "ident",
+            "name": "state",
+            "span": "17:13"
+           },
+           "rhs": {
+            "kind": "ident",
+            "name": "MAIN_GO",
+            "span": "17:22"
+           },
+           "span": "17:13"
+          },
+          {
+           "kind": "assign",
+           "blocking": false,
+           "lhs": {
+            "kind": "ident",
+            "name": "timer",
+            "span": "18:13"
+           },
+           "rhs": {
+            "kind": "number",
+            "num": "3'd0",
+            "span": "18:22"
+           },
+           "span": "18:13"
+          }
+         ],
+         "span": "16:21"
+        },
+        "else": {
+         "kind": "block",
+         "stmts": [
+          {
+           "kind": "assign",
+           "blocking": false,
+           "lhs": {
+            "kind": "ident",
+            "name": "state",
+            "span": "20:13"
+           },
+           "rhs": {
+            "kind": "ident",
+            "name": "next_state",
+            "span": "20:22"
+           },
+           "span": "20:13"
+          },
+          {
+           "kind": "assign",
+           "blocking": false,
+           "lhs": {
+            "kind": "ident",
+            "name": "timer",
+            "span": "21:13"
+           },
+           "rhs": {
+            "kind": "ternary",
+            "cond": {
+             "kind": "binary",
+             "op": "!=",
+             "left": {
+              "kind": "ident",
+              "name": "next_state",
+              "span": "21:23"
+             },
+             "right": {
+              "kind": "ident",
+              "name": "state",
+              "span": "21:37"
+             },
+             "span": "21:23"
+            },
+            "then": {
+             "kind": "number",
+             "num": "3'd0",
+             "span": "21:46"
+            },
+            "else": {
+             "kind": "binary",
+             "op": "+",
+             "left": {
+              "kind": "ident",
+              "name": "timer",
+              "span": "21:53"
+             },
+             "right": {
+              "kind": "number",
+              "num": "3'd1",
+              "span": "21:61"
+             },
+             "span": "21:53"
+            },
+            "span": "21:23"
+           },
+           "span": "21:13"
+          }
+         ],
+         "span": "19:18"
+        },
+        "span": "16:9"
+       }
+      ],
+      "span": "15:44"
+     },
+     "span": "15:5",
+     "headSpan": "15:5"
+    },
+    {
+     "kind": "always",
+     "sens": {
+      "kind": "star"
+     },
+     "body": {
+      "kind": "block",
+      "stmts": [
+       {
+        "kind": "assign",
+        "blocking": true,
+        "lhs": {
+         "kind": "ident",
+         "name": "next_state",
+         "span": "26:9"
+        },
+        "rhs": {
+         "kind": "ident",
+         "name": "state",
+         "span": "26:22"
+        },
+        "span": "26:9"
+       },
+       {
+        "kind": "case",
+        "caseKind": "case",
+        "expr": {
+         "kind": "ident",
+         "name": "state",
+         "span": "27:15"
+        },
+        "items": [
+         {
+          "labels": [
+           {
+            "kind": "ident",
+            "name": "MAIN_GO",
+            "span": "28:13"
+           }
+          ],
+          "body": {
+           "kind": "if",
+           "cond": {
+            "kind": "binary",
+            "op": "&&",
+            "left": {
+             "kind": "ident",
+             "name": "car_waiting",
+             "span": "28:28"
+            },
+            "right": {
+             "kind": "binary",
+             "op": ">=",
+             "left": {
+              "kind": "ident",
+              "name": "timer",
+              "span": "28:43"
+             },
+             "right": {
+              "kind": "number",
+              "num": "3'd3",
+              "span": "28:52"
+             },
+             "span": "28:43"
+            },
+            "span": "28:28"
+           },
+           "then": {
+            "kind": "assign",
+            "blocking": true,
+            "lhs": {
+             "kind": "ident",
+             "name": "next_state",
+             "span": "28:58"
+            },
+            "rhs": {
+             "kind": "ident",
+             "name": "MAIN_SLOW",
+             "span": "28:71"
+            },
+            "span": "28:58"
+           },
+           "else": null,
+           "span": "28:24"
+          },
+          "span": "28:13"
+         },
+         {
+          "labels": [
+           {
+            "kind": "ident",
+            "name": "MAIN_SLOW",
+            "span": "29:13"
+           }
+          ],
+          "body": {
+           "kind": "if",
+           "cond": {
+            "kind": "binary",
+            "op": "==",
+            "left": {
+             "kind": "ident",
+             "name": "timer",
+             "span": "29:28"
+            },
+            "right": {
+             "kind": "number",
+             "num": "3'd1",
+             "span": "29:37"
+            },
+            "span": "29:28"
+           },
+           "then": {
+            "kind": "assign",
+            "blocking": true,
+            "lhs": {
+             "kind": "ident",
+             "name": "next_state",
+             "span": "29:58"
+            },
+            "rhs": {
+             "kind": "ident",
+             "name": "SIDE_GO",
+             "span": "29:71"
+            },
+            "span": "29:58"
+           },
+           "else": null,
+           "span": "29:24"
+          },
+          "span": "29:13"
+         },
+         {
+          "labels": [
+           {
+            "kind": "ident",
+            "name": "SIDE_GO",
+            "span": "30:13"
+           }
+          ],
+          "body": {
+           "kind": "if",
+           "cond": {
+            "kind": "binary",
+            "op": "==",
+            "left": {
+             "kind": "ident",
+             "name": "timer",
+             "span": "30:28"
+            },
+            "right": {
+             "kind": "number",
+             "num": "3'd3",
+             "span": "30:37"
+            },
+            "span": "30:28"
+           },
+           "then": {
+            "kind": "assign",
+            "blocking": true,
+            "lhs": {
+             "kind": "ident",
+             "name": "next_state",
+             "span": "30:58"
+            },
+            "rhs": {
+             "kind": "ident",
+             "name": "SIDE_SLOW",
+             "span": "30:71"
+            },
+            "span": "30:58"
+           },
+           "else": null,
+           "span": "30:24"
+          },
+          "span": "30:13"
+         },
+         {
+          "labels": [
+           {
+            "kind": "ident",
+            "name": "SIDE_SLOW",
+            "span": "31:13"
+           }
+          ],
+          "body": {
+           "kind": "if",
+           "cond": {
+            "kind": "binary",
+            "op": "==",
+            "left": {
+             "kind": "ident",
+             "name": "timer",
+             "span": "31:28"
+            },
+            "right": {
+             "kind": "number",
+             "num": "3'd1",
+             "span": "31:37"
+            },
+            "span": "31:28"
+           },
+           "then": {
+            "kind": "assign",
+            "blocking": true,
+            "lhs": {
+             "kind": "ident",
+             "name": "next_state",
+             "span": "31:58"
+            },
+            "rhs": {
+             "kind": "ident",
+             "name": "MAIN_GO",
+             "span": "31:71"
+            },
+            "span": "31:58"
+           },
+           "else": null,
+           "span": "31:24"
+          },
+          "span": "31:13"
+         }
+        ],
+        "span": "27:9"
+       }
+      ],
+      "span": "25:17"
+     },
+     "span": "25:5",
+     "headSpan": "25:5"
+    },
+    {
+     "kind": "always",
+     "sens": {
+      "kind": "star"
+     },
+     "body": {
+      "kind": "block",
+      "stmts": [
+       {
+        "kind": "case",
+        "caseKind": "case",
+        "expr": {
+         "kind": "ident",
+         "name": "state",
+         "span": "36:15"
+        },
+        "items": [
+         {
+          "labels": [
+           {
+            "kind": "ident",
+            "name": "MAIN_GO",
+            "span": "37:13"
+           }
+          ],
+          "body": {
+           "kind": "block",
+           "stmts": [
+            {
+             "kind": "assign",
+             "blocking": true,
+             "lhs": {
+              "kind": "ident",
+              "name": "main_light",
+              "span": "37:30"
+             },
+             "rhs": {
+              "kind": "number",
+              "num": "3'b1",
+              "span": "37:43"
+             },
+             "span": "37:30"
+            },
+            {
+             "kind": "assign",
+             "blocking": true,
+             "lhs": {
+              "kind": "ident",
+              "name": "side_light",
+              "span": "37:51"
+             },
+             "rhs": {
+              "kind": "number",
+              "num": "3'b4",
+              "span": "37:64"
+             },
+             "span": "37:51"
+            }
+           ],
+           "span": "37:24"
+          },
+          "span": "37:13"
+         },
+         {
+          "labels": [
+           {
+            "kind": "ident",
+            "name": "MAIN_SLOW",
+            "span": "38:13"
+           }
+          ],
+          "body": {
+           "kind": "block",
+           "stmts": [
+            {
+             "kind": "assign",
+             "blocking": true,
+             "lhs": {
+              "kind": "ident",
+              "name": "main_light",
+              "span": "38:30"
+             },
+             "rhs": {
+              "kind": "number",
+              "num": "3'b2",
+              "span": "38:43"
+             },
+             "span": "38:30"
+            },
+            {
+             "kind": "assign",
+             "blocking": true,
+             "lhs": {
+              "kind": "ident",
+              "name": "side_light",
+              "span": "38:51"
+             },
+             "rhs": {
+              "kind": "number",
+              "num": "3'b4",
+              "span": "38:64"
+             },
+             "span": "38:51"
+            }
+           ],
+           "span": "38:24"
+          },
+          "span": "38:13"
+         },
+         {
+          "labels": [
+           {
+            "kind": "ident",
+            "name": "SIDE_GO",
+            "span": "39:13"
+           }
+          ],
+          "body": {
+           "kind": "block",
+           "stmts": [
+            {
+             "kind": "assign",
+             "blocking": true,
+             "lhs": {
+              "kind": "ident",
+              "name": "main_light",
+              "span": "39:30"
+             },
+             "rhs": {
+              "kind": "number",
+              "num": "3'b4",
+              "span": "39:43"
+             },
+             "span": "39:30"
+            },
+            {
+             "kind": "assign",
+             "blocking": true,
+             "lhs": {
+              "kind": "ident",
+              "name": "side_light",
+              "span": "39:51"
+             },
+             "rhs": {
+              "kind": "number",
+              "num": "3'b1",
+              "span": "39:64"
+             },
+             "span": "39:51"
+            }
+           ],
+           "span": "39:24"
+          },
+          "span": "39:13"
+         },
+         {
+          "labels": null,
+          "body": {
+           "kind": "block",
+           "stmts": [
+            {
+             "kind": "assign",
+             "blocking": true,
+             "lhs": {
+              "kind": "ident",
+              "name": "main_light",
+              "span": "40:30"
+             },
+             "rhs": {
+              "kind": "number",
+              "num": "3'b4",
+              "span": "40:43"
+             },
+             "span": "40:30"
+            },
+            {
+             "kind": "assign",
+             "blocking": true,
+             "lhs": {
+              "kind": "ident",
+              "name": "side_light",
+              "span": "40:51"
+             },
+             "rhs": {
+              "kind": "number",
+              "num": "3'b2",
+              "span": "40:64"
+             },
+             "span": "40:51"
+            }
+           ],
+           "span": "40:24"
+          },
+          "span": "40:13"
+         }
+        ],
+        "span": "36:9"
+       }
+      ],
+      "span": "35:17"
+     },
+     "span": "35:5",
+     "headSpan": "35:5"
+    }
+   ],
+   "span": "2:1",
+   "nameSpan": "2:8",
+   "ansi": true
+  }
+ ]
+}"
+`;
