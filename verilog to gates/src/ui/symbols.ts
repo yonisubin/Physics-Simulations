@@ -12,6 +12,19 @@ export function symbolMarkup(n: LNode, style: SymbolStyle): string {
   const w = n.width;
   const h = n.height;
   const t = n.type ?? '';
+  if (n.kind === 'macro') {
+    const busPin = (p: LNode['inPins'][number]) => (p.nets.length > 1 ? `[${p.nets.length - 1}:0]` : '');
+    if (!n.type) {
+      // Operator block (adder, comparator, ...): big operator glyph, bus pin labels, caption.
+      const pins = [
+        ...n.inPins.map((p) => `<text class="pin-label" x="4" y="${p.offset + 3}">${esc(p.name)}${busPin(p)}</text>`),
+        ...n.outPins.map((p) => `<text class="pin-label" x="${w - 4}" y="${p.offset + 3}" text-anchor="end">${esc(p.name)}</text>`),
+      ].join('');
+      return `<rect class="body block" x="0" y="0" width="${w}" height="${h}" rx="5"/><text class="block-op" x="${w / 2}" y="${h / 2 + 7}" text-anchor="middle">${esc(n.label)}</text>${pins}<text class="gate-name" x="${w / 2}" y="${h + 10}" text-anchor="middle">${esc(n.macro?.caption ?? '')}</text>`;
+    }
+    // Bus-wide or wide gate: the ordinary gate symbol plus a fan-in / width tag.
+    return symbolMarkup({ ...n, kind: 'cell' }, style) + `<text class="macro-tag" x="${w / 2 - 4}" y="${h + 10}" text-anchor="middle">${esc(n.macro?.caption ?? '')}</text>`;
+  }
   if (n.kind === 'in' || n.kind === 'out') {
     // Port: pentagon with the name inside.
     const p = n.kind === 'in' ? `M0,0 H${w - 10} L${w},${h / 2} L${w - 10},${h} H0 Z` : `M10,0 H${w} V${h} H10 L0,${h / 2} Z`;
@@ -36,7 +49,7 @@ export function symbolMarkup(n: LNode, style: SymbolStyle): string {
     return `<rect class="body" x="0" y="0" width="${w}" height="${h}" rx="2"/>${pinMark}<text class="pin-label" x="${w - 4}" y="${n.outPins[0].offset + 3}" text-anchor="end">Q</text><text class="gate-name" x="${w / 2}" y="${h - 5}" text-anchor="middle">${t === 'DFF' ? 'DFF' : t}</text>`;
   }
   if (t === 'MUX2') {
-    const lab = n.inPins.map((p) => `<text class="pin-label" x="4" y="${p.offset + 3}">${p.name === 'A' ? '0' : p.name === 'B' ? '1' : 'S'}</text>`).join('');
+    const lab = n.inPins.map((p) => `<text class="pin-label" x="4" y="${p.offset + 3}">${p.name === 'A' || p.name === '0' ? '0' : p.name === 'B' || p.name === '1' ? '1' : 'S'}</text>`).join('');
     return `<path class="body" d="M0,0 L${w},${h * 0.2} L${w},${h * 0.8} L0,${h} Z"/>${lab}`;
   }
   if (style === 'iec') {

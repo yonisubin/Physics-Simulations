@@ -54,6 +54,9 @@ export const SVG_STYLE = (dark = false) => `
   .gate-name { font-size: 9px; fill: ${dark ? '#94a3b8' : '#6b7280'}; }
   .pin-label { font-size: 8px; fill: ${dark ? '#94a3b8' : '#6b7280'}; }
   .stub-label { font-size: 9px; fill: ${dark ? '#fbbf24' : '#b45309'}; }
+  .body.block { fill: ${dark ? '#1f2a3d' : '#f0f9ff'}; }
+  .block-op { font-size: 20px; font-weight: 700; }
+  .macro-tag { font-size: 9px; font-weight: 600; fill: ${dark ? '#93c5fd' : '#1d4ed8'}; }
   .bus-label { font-size: 9px; fill: ${dark ? '#93c5fd' : '#1d4ed8'}; }
   .node.hl .body { stroke: #a855f7; stroke-width: 2.6; }
   .node.glitch .body { stroke: #e11d48; stroke-width: 2.6; }
@@ -116,6 +119,7 @@ function nodeMarkup(n: LNode, style: SymbolStyle, nl: Netlist | null): string {
     const src = c.srcSpan ? ` (line ${c.srcSpan.start.line})` : '';
     title = `${c.type} → ${nl.nets[c.output].name}${src}${c.hierPath ? ' in ' + c.hierPath : ''}`;
   } else if (n.kind === 'box') title = `${n.label} (click to expand)`;
+  else if (n.kind === 'macro' && n.macro) title = `${n.macro.title}${n.macro.span ? ` (line ${n.macro.span.start.line})` : ''}`;
   else if (n.kind === 'in') title = `${n.label} (click to toggle)`;
   let extra = '';
   if (n.kind === 'in' || n.kind === 'out') {

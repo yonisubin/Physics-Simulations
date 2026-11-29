@@ -28,6 +28,13 @@ The full design is in [`docs/SPEC.md`](docs/SPEC.md).
 - **Glitch visualization**: nets that change more than once per input change flash red, are shaded
   in the waveform, and are listed with the two reconverging paths and, for two-level logic, the
   consensus term that removes the hazard.
+- **Simplified view** (the *Simplified* checkbox, or individually in the Layout tab): draws each
+  adder, subtractor, multiplier, comparator and variable shifter as one block; bus-wide logic
+  (`a & b` on 8 bits, `?:`, and the muxes that `if`/`case` produce) as one gate per bus;
+  multi-bit registers as one block; and merges trees of 2-input AND/OR/XOR gates (such as `&a` or
+  `a & b & c & d`) into wide gates up to a chosen fan-in (8 by default). Click a block to see the
+  gates inside, its values and the delay through it. This changes the drawing only: simulation,
+  timing and exported netlists always use the individual gates.
 - **Two-way linking**: select Verilog to highlight its gates; hover or click a gate to see its line.
 - **Teaching mode** steps through synthesis one statement at a time.
 - **Sharing and export**: the source is compressed into the URL hash; export SVG, PNG, Yosys-style
@@ -44,6 +51,10 @@ critical path (PC → instruction ROM → immediate mux → ALU adder → regist
 frequency of about 310 MHz with ripple-carry adders (higher with carry-lookahead).
 
 ![RV32I core running its program](docs/screenshots/rv32i.png)
+
+| The 8-bit ALU, simplified: 192 symbols become 42 |
+| --- |
+| ![Simplified ALU view](docs/screenshots/simplified.png) |
 
 | Hazard demo | Traffic-light FSM (dark theme) |
 | --- | --- |
@@ -132,7 +143,8 @@ the drawing does not reshuffle.
   per 10,000 gates. The event-driven simulator does about 1.6 M gate evaluations/s (target 1 M),
   about 7,600 RV32I clock cycles per second; the zero-delay simulator does about 100 M/s. Large
   designs open collapsed by module, and the canvas renderer is used above 2,000 gates.
-- A flat ~1,500-gate CPU top level is still dense to read as one drawing. Splitting it into more
-  modules (decoder, branch unit) gives a cleaner collapsed view.
+- A flat ~1,500-gate CPU top level is dense as one drawing. The simplified view cuts the RV32I
+  from about 2,850 symbols to about 260, but its 16-entry instruction ROM still draws as a long
+  chain of muxes. Splitting the core into more modules (decoder, branch unit) reads better.
 - Design choices for the spec's open questions: TypeScript throughout; signed arithmetic deferred
   to v2; latches are errors; desktop-first UI that stacks on tablets.

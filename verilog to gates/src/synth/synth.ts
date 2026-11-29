@@ -7,7 +7,8 @@ import { lvalueTargets } from '../elab/elaborate';
 import { ElabAlways, ElabDesign, ElabModule, Signal, bitOffset } from '../elab/types';
 import { AdderStyle, add, equal, lessThan, matchConst, multiply, shiftConst, shiftVar, sub } from './arith';
 import { NetlistBuilder } from './builder';
-import { HierGroup, NetId, Netlist, RamInfo, SignalInfo, isSequential } from './netlist';
+import { GateType } from './gates';
+import { HierGroup, MacroKind, NetId, Netlist, RamInfo, SignalInfo, isSequential } from './netlist';
 
 export interface SynthOptions {
   adderStyle: AdderStyle;
@@ -232,6 +233,14 @@ class ModuleSynth {
     });
   }
 
+  /** Emit an operator's gates as one macro group (a drawing aid for the simplified view). */
+  private op(kind: MacroKind, label: string, width: number, ins: [string, NetId[]][], run: () => NetId[], gate?: GateType): NetId[] {
+    const id = this.b.beginMacro(kind, label, width, gate);
+    const out = run();
+    this.b.endMacro(id, [...ins.map(([name, nets]) => ({ name, dir: 'input' as const, nets })), { name: 'Y', dir: 'output' as const, nets: out }]);
+    return out;
+  }
+
   lower(e: Expr, w: number): NetId[] {
     return this.b.withSpan(e.span, () => this.lowerInner(e, w));
   }
@@ -265,10 +274,13 @@ class ModuleSynth {
       case 'unary': {
         switch (e.op) {
           case '+': return this.lower(e.arg, w);
-          case '~': return this.lower(e.arg, w).map((x) => b.not(x));
+          case '~': {
+            const a = this.lower(e.arg, w);
+            return w > 1 ? this.op('bitwise', '~', w, [['A', a]], () => a.map((x) => b.not(x)), 'NOT') : a.map((x) => b.not(x));
+          }
           case '-': {
             const a = this.lower(e.arg, w);
-            return sub(b, this.constBits(0n, w), a, this.opts.adderStyle).diff;
+            return this.op('neg', '−', w, [['A', a]], () => sub(b, this.constBits(0n, w), a, this.opts.adderStyle).diff);
           }
           case '!': return this.ext([b.not(this.bool(e.arg))], w);
         }
@@ -292,7 +304,8 @@ class ModuleSynth {
         const s = this.bool(e.cond);
         const t = this.lower(e.then, w);
         const f = this.lower(e.else, w);
-        return t.map((ti, i) => b.mux(f[i], ti, s));
+        const mux = () => t.map((ti, i) => b.mux(f[i], ti, s));
+        return w > 1 ? this.op('mux', '?:', w, [['0', f], ['1', t], ['S', [s]]], mux) : mux();
       }
       case 'index': {
         // Memory read?
@@ -312,7 +325,7 @@ class ModuleSynth {
           return this.ext([base.bits[o]], w);
         }
         const idx = this.lower(e.index, selfWidth(e.index, sc));
-        return this.ext([this.varSelect(base, idx)], w);
+        return this.ext(this.op('select', '[i]', base.bits.length, [['D', base.bits], ['I', idx]], () => [this.varSelect(base, idx)]), w);
       }
       case 'range': {
         const base = this.selectBase(e.base);
@@ -415,14 +428,19 @@ class ModuleSynth {
         const l = this.lower(e.left, w);
         const r = this.lower(e.right, w);
         const f = e.op === '&' ? b.and.bind(b) : e.op === '|' ? b.or.bind(b) : e.op === '^' ? b.xor.bind(b) : b.xnor.bind(b);
-        return l.map((x, i) => f(x, r[i]));
+        const gate: GateType = e.op === '&' ? 'AND2' : e.op === '|' ? 'OR2' : e.op === '^' ? 'XOR2' : 'XNOR2';
+        const run = () => l.map((x, i) => f(x, r[i]));
+        return w > 1 ? this.op('bitwise', e.op, w, [['A', l], ['B', r]], run, gate) : run();
       }
       case '+':
-        return add(b, this.lower(e.left, w), this.lower(e.right, w), b.const(0), style).sum;
       case '-':
-        return sub(b, this.lower(e.left, w), this.lower(e.right, w), style).diff;
-      case '*':
-        return multiply(b, this.lower(e.left, w), this.lower(e.right, w), style);
+      case '*': {
+        const l = this.lower(e.left, w);
+        const r = this.lower(e.right, w);
+        if (e.op === '+') return this.op('add', '+', w, [['A', l], ['B', r]], () => add(b, l, r, b.const(0), style).sum);
+        if (e.op === '-') return this.op('sub', '−', w, [['A', l], ['B', r]], () => sub(b, l, r, style).diff);
+        return this.op('mul', '×', w, [['A', l], ['B', r]], () => multiply(b, l, r, style));
+      }
       case '/':
       case '%': {
         const rv = this.tryConst(e.right);
@@ -448,7 +466,8 @@ class ModuleSynth {
         const amt = this.tryConst(e.right);
         const left = e.op === '<<' || e.op === '<<<';
         if (amt !== null) return shiftConst(b, l, Number(amt), left);
-        return shiftVar(b, l, this.lower(e.right, selfWidth(e.right, sc)), left);
+        const sh = this.lower(e.right, selfWidth(e.right, sc));
+        return this.op('shift', left ? '<<' : '>>', w, [['A', l], ['SH', sh]], () => shiftVar(b, l, sh, left));
       }
       case '==':
       case '!=':
@@ -459,16 +478,17 @@ class ModuleSynth {
         const ow = Math.max(selfWidth(e.left, sc), selfWidth(e.right, sc));
         const l = this.lower(e.left, ow);
         const r = this.lower(e.right, ow);
-        let res: NetId;
-        switch (e.op) {
-          case '==': res = equal(b, l, r); break;
-          case '!=': res = b.not(equal(b, l, r)); break;
-          case '<': res = lessThan(b, l, r, style); break;
-          case '>': res = lessThan(b, r, l, style); break;
-          case '<=': res = b.not(lessThan(b, r, l, style)); break;
-          default: res = b.not(lessThan(b, l, r, style)); break;
-        }
-        return this.ext([res], w);
+        const res = this.op('cmp', e.op, ow, [['A', l], ['B', r]], () => {
+          switch (e.op) {
+            case '==': return [equal(b, l, r)];
+            case '!=': return [b.not(equal(b, l, r))];
+            case '<': return [lessThan(b, l, r, style)];
+            case '>': return [lessThan(b, r, l, style)];
+            case '<=': return [b.not(lessThan(b, r, l, style))];
+            default: return [b.not(lessThan(b, l, r, style))];
+          }
+        });
+        return this.ext(res, w);
       }
       case '&&':
         return this.ext([b.and(this.bool(e.left), this.bool(e.right))], w);
@@ -888,6 +908,12 @@ class ModuleSynth {
         const fv = f[which].get(name) ?? [];
         const n = Math.max(tv.length, fv.length, base.length);
         const out: Val[] = new Array(n);
+        // The per-bit muxes for one signal form one bus mux in the simplified view.
+        const sig = this.em.signals.get(name);
+        const mid = b.beginMacro('mux', '?:', n);
+        const pin0: NetId[] = [];
+        const pin1: NetId[] = [];
+        const pinY: NetId[] = [];
         for (let o = 0; o < n; o++) {
           let a = tv[o];
           let c = fv[o];
@@ -903,7 +929,16 @@ class ModuleSynth {
             continue;
           }
           out[o] = b.mux(c, a, cond);
+          pin0.push(c);
+          pin1.push(a);
+          pinY.push(out[o]!);
         }
+        b.endMacro(mid, [
+          { name: '0', dir: 'input', nets: pin0 },
+          { name: '1', dir: 'input', nets: pin1 },
+          { name: 'S', dir: 'input', nets: [cond] },
+          { name: sig && sig.width > 1 ? name : 'Y', dir: 'output', nets: pinY },
+        ]);
         env[which].set(name, out);
       }
     }

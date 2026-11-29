@@ -1,6 +1,6 @@
 import { Span } from '../common/span';
 import { GateType } from './gates';
-import { Cell, CellId, HierGroup, Net, NetId, NetName, Netlist, Port, RamInfo, SignalInfo, cellOutputs, isSequential, netDisplayName } from './netlist';
+import { Cell, CellId, HierGroup, Macro, MacroKind, Net, NetId, NetName, Netlist, Port, RamInfo, SignalInfo, cellOutputs, isSequential, netDisplayName } from './netlist';
 
 interface BNet {
   names: NetName[];
@@ -23,6 +23,17 @@ interface BCell {
   dead: boolean;
   seq: number;
   ram?: RamInfo;
+  macro: number;
+}
+
+interface BMacro {
+  kind: MacroKind;
+  label: string;
+  gate?: GateType;
+  width: number;
+  hierPath: string;
+  srcSpan: Span | null;
+  pins: { name: string; dir: 'input' | 'output'; nets: NetId[] }[];
 }
 
 /**
@@ -41,6 +52,25 @@ export class NetlistBuilder {
   /** Structural hashing within one hierarchy level: identical gates share one cell. */
   private hash = new Map<string, NetId>();
   hashing = true;
+  macros: BMacro[] = [];
+  private curMacro = -1;
+
+  /**
+   * Start tagging new gates as one operator. Nested calls (an adder inside a comparator) are
+   * folded into the outermost operator and return -1.
+   */
+  beginMacro(kind: MacroKind, label: string, width: number, gate?: GateType): number {
+    if (this.curMacro >= 0) return -1;
+    this.macros.push({ kind, label, gate, width, hierPath: this.hierPath, srcSpan: this.srcSpan, pins: [] });
+    this.curMacro = this.macros.length - 1;
+    return this.curMacro;
+  }
+
+  endMacro(id: number, pins: BMacro['pins']): void {
+    if (id < 0) return;
+    this.macros[id].pins = pins;
+    this.curMacro = -1;
+  }
 
   newNet(name?: NetName): NetId {
     const id = this.nets.length;
@@ -97,7 +127,7 @@ export class NetlistBuilder {
       this.nets[o].driver = id;
       outputs.push(o);
     }
-    this.cells.push({ type, inputs: inputs.map((i) => this.find(i)), outputs, srcSpan: this.srcSpan, stmtSpan: this.stmtSpan, hierPath: this.hierPath, dead: false, seq: this.seq++, ram });
+    this.cells.push({ type, inputs: inputs.map((i) => this.find(i)), outputs, srcSpan: this.srcSpan, stmtSpan: this.stmtSpan, hierPath: this.hierPath, dead: false, seq: this.seq++, ram, macro: type === 'CONST0' || type === 'CONST1' ? -1 : this.curMacro });
     return outputs;
   }
 
@@ -264,6 +294,8 @@ export class NetlistBuilder {
         this.hierPath = c.hierPath;
         const savedStmt = this.stmtSpan;
         this.stmtSpan = c.stmtSpan;
+        const savedMacro = this.curMacro;
+        this.curMacro = c.macro;
         const before = this.cells.length;
         // Mark dead first so constructors don't return this very cell.
         c.dead = true;
@@ -283,6 +315,7 @@ export class NetlistBuilder {
         this.srcSpan = savedSpan;
         this.hierPath = savedPath;
         this.stmtSpan = savedStmt;
+        this.curMacro = savedMacro;
         const simplified = r >= 0 && (this.cells.length !== before + 1 || this.cells[this.cells.length - 1].type !== c.type) && this.find(r) !== this.find(c.outputs[0]);
         if (simplified) {
           // Output now equals r. Move consumers onto r.
@@ -344,6 +377,7 @@ export class NetlistBuilder {
       const cell: Cell = { id, type: c.type, inputs: c.inputs.map(mapNet), output: outs[0], srcSpan: c.srcSpan, stmtSpan: c.stmtSpan, hierPath: c.hierPath, seq: c.seq };
       if (c.outputs.length > 1 || c.type === 'RAM') cell.outputs = outs;
       if (c.ram) cell.ram = c.ram;
+      if (c.macro >= 0) cell.macro = c.macro;
       for (const o of outs) nets[o].driver = id;
       cells.push(cell);
     }
@@ -360,7 +394,20 @@ export class NetlistBuilder {
       if (isSequential(c.type)) clocks.add(c.inputs[0]);
       if (c.type === 'RAM' && c.ram) for (let p = 0; p < c.ram.writePorts; p++) clocks.add(c.inputs[p * (2 + c.ram.abits + c.ram.width)]);
     }
-    // Resolve clocks through inverters back to a primary input when possible.
+    // Operator groups: keep live bits only; drop groups that lost all their gates.
+    const used = new Set(cells.filter((c) => c.macro !== undefined).map((c) => c.macro!));
+    const macros: Macro[] = [];
+    const remap = new Map<number, number>();
+    this.macros.forEach((m, i) => {
+      if (!used.has(i)) return;
+      remap.set(i, macros.length);
+      const live = (n: NetId) => netMap.get(this.find(n));
+      macros.push({
+        id: macros.length, kind: m.kind, label: m.label, gate: m.gate, width: m.width, hierPath: m.hierPath, srcSpan: m.srcSpan,
+        pins: m.pins.map((p) => ({ name: p.name, dir: p.dir, nets: p.nets.map(live).filter((x): x is NetId => x !== undefined) })),
+      });
+    });
+    for (const c of cells) if (c.macro !== undefined) c.macro = remap.get(c.macro);
     return {
       top,
       cells,
@@ -370,6 +417,7 @@ export class NetlistBuilder {
       hierarchy,
       signals: sigs,
       clocks: [...clocks],
+      macros,
     };
   }
 

@@ -37,6 +37,12 @@ interface Settings {
   clockPeriod: number; // 0 = auto
   render: 'auto' | 'svg' | 'canvas';
   engine: 'ours' | 'elk';
+  /** Simplified view options (see ViewOptions). */
+  wideGates: boolean;
+  maxFanIn: number;
+  busGates: boolean;
+  blocks: boolean;
+  registers: boolean;
 }
 
 const defaultSettings = (): Settings => ({
@@ -52,6 +58,11 @@ const defaultSettings = (): Settings => ({
   clockPeriod: 0,
   render: 'auto',
   engine: 'ours',
+  wideGates: false,
+  maxFanIn: 8,
+  busGates: false,
+  blocks: false,
+  registers: false,
 });
 
 const store = {
@@ -92,6 +103,8 @@ const schematic = new SchematicView($('schematic'), $('schematic-inner'), $<HTML
   onHoverCell: (c, x, y) => onHover(c, x, y),
   onSelectCell: (c) => selectCell(c),
   onSelectEdge: (e, x, y) => selectEdge(e, x, y),
+  onSelectMacro: (n) => selectMacro(n),
+  onHoverMacro: (n, x, y) => onHoverMacro(n, x, y),
 });
 const wave = new WaveformView($<HTMLCanvasElement>('wave'));
 
@@ -113,6 +126,7 @@ let violations: { kind: string; cell: number; time: number; margin: number }[] =
 let watched: string[] = [];
 let selectedCell: number | null = null;
 let selectedEdge: number | null = null;
+let selectedMacro: LNode | null = null;
 let highlightPath: TimingPath | null = null;
 let topOverride: string | undefined;
 /** Per-gate delay edits, keyed by a stable cell key so they survive recompiles. */
@@ -264,6 +278,14 @@ function relayout(keepView: boolean): void {
   view.fanoutLimit = settings.fanoutLimit;
   view.bundleBuses = settings.bundleBuses;
   view.labelClocks = settings.labelClocks;
+  view.wideGates = settings.wideGates;
+  view.maxFanIn = settings.maxFanIn;
+  view.busGates = settings.busGates;
+  view.blocks = settings.blocks;
+  view.registers = settings.registers;
+  // Teaching mode reveals individual gates, so it always uses the full view.
+  if (teach) view.wideGates = view.busGates = view.blocks = view.registers = false;
+  $<HTMLInputElement>('chk-simple').checked = settings.wideGates || settings.busGates || settings.blocks || settings.registers;
   if (settings.engine === 'elk') {
     const g = buildViewGraph(nl, view);
     const myNl = nl;
@@ -501,9 +523,35 @@ function onHover(cell: number | null, x: number, y: number): void {
   if (c.srcSpan) editor.mark([c.srcSpan]);
 }
 
+function onHoverMacro(n: LNode | null, x: number, y: number): void {
+  const tip = $('tooltip');
+  if (!n?.macro) {
+    tip.hidden = true;
+    return;
+  }
+  const host = $('schematic').getBoundingClientRect();
+  tip.innerHTML = `<b>${esc(n.macro.title)}</b><br><span class="muted">${n.macro.span ? 'line ' + n.macro.span.start.line : ''}${n.group ? ' · ' + esc(n.group) : ''} · click for details</span>`;
+  tip.style.left = `${x - host.left + 14}px`;
+  tip.style.top = `${y - host.top + 14}px`;
+  tip.hidden = false;
+  if (n.macro.span) editor.mark([n.macro.span]);
+}
+
+function selectMacro(n: LNode): void {
+  selectedMacro = n;
+  selectedCell = null;
+  selectedEdge = null;
+  schematic.select(null);
+  schematic.setHighlight(new Set(n.macro?.cells ?? []));
+  if (n.macro?.span) editor.mark([n.macro.span], 'cm-linked', true);
+  showTab('info');
+  renderInfo();
+}
+
 function selectCell(cell: number | null): void {
   selectedCell = cell;
   selectedEdge = null;
+  selectedMacro = null;
   schematic.select(cell);
   if (cell !== null && nl) {
     const c = nl.cells[cell];
@@ -516,6 +564,7 @@ function selectCell(cell: number | null): void {
 function selectEdge(edge: number | null, _x: number, _y: number): void {
   selectedEdge = edge;
   selectedCell = null;
+  selectedMacro = null;
   schematic.select(null);
   if (edge !== null) showTab('info');
   renderInfo();
@@ -561,6 +610,34 @@ function renderInfo(): void {
   const el = $('tab-info');
   if (!nl) {
     el.innerHTML = '<p class="muted">Compile a design to inspect it.</p>';
+    return;
+  }
+  if (selectedMacro?.macro && layout?.nodes.includes(selectedMacro)) {
+    const n = selectedMacro;
+    const m = n.macro!;
+    const counts: Record<string, number> = {};
+    for (const id of m.cells) counts[nl.cells[id].type] = (counts[nl.cells[id].type] ?? 0) + 1;
+    const arr = (nets: NetId[]) => (sta ? Math.max(...nets.map((x) => sta!.arrival[x]).filter(Number.isFinite)) : NaN);
+    const inArr = arr(n.inPins.flatMap((p) => p.nets));
+    const outArr = arr(n.outPins.flatMap((p) => p.nets));
+    const pinRow = (p: LNode['inPins'][number]) => `<dt>${esc(p.name || '·')}</dt><dd>${p.nets.length} bit${p.nets.length > 1 ? 's' : ''} = ${netValueText(p.nets)}</dd>`;
+    el.innerHTML = `
+      <h3>${esc(n.kind === 'macro' && !n.type ? 'Block' : 'Gate group')}</h3>
+      <p>${esc(m.title)}</p>
+      <dl class="kv">
+        <dt>source</dt><dd>${m.span ? `<a href="#" id="goto-src">line ${m.span.start.line}</a>` : '-'}</dd>
+        <dt>instance</dt><dd>${esc(n.group || '(top)')}</dd>
+        <dt>gates inside</dt><dd>${Object.entries(counts).map(([k, v]) => `${v} ${k}`).join(', ')}</dd>
+        <dt>output arrival</dt><dd>${Number.isFinite(outArr) ? outArr + ' ps' : '-'}</dd>
+        <dt>delay through</dt><dd>${Number.isFinite(outArr) && Number.isFinite(inArr) ? outArr - inArr + ' ps (latest input to latest output)' : '-'}</dd>
+      </dl>
+      <h3>Inputs</h3><dl class="kv">${n.inPins.map(pinRow).join('')}</dl>
+      <h3>Outputs</h3><dl class="kv">${n.outPins.map(pinRow).join('')}</dl>
+      <p class="muted">The gates are highlighted. Untick "Simplified" to see them individually; simulation and timing always use the individual gates.</p>`;
+    $('goto-src')?.addEventListener('click', (e) => {
+      e.preventDefault();
+      if (m.span) editor.gotoOffset(m.span.start.offset);
+    });
     return;
   }
   if (selectedCell !== null) {
@@ -815,6 +892,15 @@ function renderLayoutPanel(): void {
       ${row('layers', m.layers)}
     </tbody></table>
     <div class="row"><button id="elk-compare" class="small">Compare with ELK.js</button></div>
+    <h3>Simplify</h3>
+    <div class="settings-grid">
+      <label for="opt-wide">Merge gate trees into wide gates</label><input type="checkbox" id="opt-wide" ${settings.wideGates ? 'checked' : ''} />
+      <label for="opt-fanin">Largest wide-gate fan-in</label><input type="number" id="opt-fanin" min="3" max="32" value="${settings.maxFanIn}" />
+      <label for="opt-busgates">Bus-wide logic as one gate (a &amp; b, muxes)</label><input type="checkbox" id="opt-busgates" ${settings.busGates ? 'checked' : ''} />
+      <label for="opt-blocks">Arithmetic as blocks (+ − × &lt; == shifts)</label><input type="checkbox" id="opt-blocks" ${settings.blocks ? 'checked' : ''} />
+      <label for="opt-regs">Multi-bit registers as one block</label><input type="checkbox" id="opt-regs" ${settings.registers ? 'checked' : ''} />
+    </div>
+    <p class="muted">Drawing only: simulation, timing and exported netlists always use the individual gates.</p>
     <h3>View</h3>
     <div class="settings-grid">
       <label for="opt-engine">Layout engine</label><select id="opt-engine"><option value="ours">ours (circuit-aware)</option><option value="elk">ELK.js layered (fallback)</option></select>
@@ -844,6 +930,11 @@ function renderLayoutPanel(): void {
   $<HTMLInputElement>('opt-clk').onchange = (e) => relayoutWith(() => (settings.labelClocks = (e.target as HTMLInputElement).checked));
   $<HTMLInputElement>('opt-fanout').onchange = (e) => relayoutWith(() => (settings.fanoutLimit = Math.max(2, Number((e.target as HTMLInputElement).value) || 8)));
   $('collapse-buses')?.addEventListener('click', () => relayoutWith(() => view.expandedBuses.clear()));
+  $<HTMLInputElement>('opt-wide').onchange = (e) => relayoutWith(() => (settings.wideGates = (e.target as HTMLInputElement).checked));
+  $<HTMLInputElement>('opt-fanin').onchange = (e) => relayoutWith(() => (settings.maxFanIn = Math.min(32, Math.max(3, Number((e.target as HTMLInputElement).value) || 8))));
+  $<HTMLInputElement>('opt-busgates').onchange = (e) => relayoutWith(() => (settings.busGates = (e.target as HTMLInputElement).checked));
+  $<HTMLInputElement>('opt-blocks').onchange = (e) => relayoutWith(() => (settings.blocks = (e.target as HTMLInputElement).checked));
+  $<HTMLInputElement>('opt-regs').onchange = (e) => relayoutWith(() => (settings.registers = (e.target as HTMLInputElement).checked));
 }
 
 function renderSettings(): void {
@@ -1086,6 +1177,17 @@ function initControls(): void {
   $('btn-fit').onclick = () => schematic.fit();
   $('btn-zoom-in').onclick = () => schematic.zoomBy(1.25);
   $('btn-zoom-out').onclick = () => schematic.zoomBy(0.8);
+  $<HTMLInputElement>('chk-simple').onchange = (e) => {
+    const on = (e.target as HTMLInputElement).checked;
+    settings.wideGates = settings.busGates = settings.blocks = settings.registers = on;
+    saveSettings();
+    orderSeed = undefined;
+    relayout(true);
+    schematic.fit();
+    renderLayoutPanel();
+    selectedMacro = null;
+    renderInfo();
+  };
   $<HTMLInputElement>('chk-critical').onchange = () => {
     highlightPath = null;
     applyHighlights();

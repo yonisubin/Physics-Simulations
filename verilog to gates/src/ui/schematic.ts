@@ -11,6 +11,8 @@ export interface SchematicHooks {
   onHoverCell(cell: number | null, clientX: number, clientY: number): void;
   onSelectCell(cell: number | null): void;
   onSelectEdge(edge: number | null, clientX: number, clientY: number): void;
+  onSelectMacro(node: LNode): void;
+  onHoverMacro(node: LNode | null, clientX: number, clientY: number): void;
 }
 
 /** Above this many visible gates the schematic is drawn on a canvas instead of SVG. */
@@ -289,11 +291,16 @@ export class SchematicView {
       if (hit.node) {
         if (hit.node.kind === 'in') this.hooks.onInputClick(hit.node, e.clientX, e.clientY);
         else if (hit.node.kind === 'box') this.hooks.onBoxClick(hit.node.group!);
+        else if (hit.node.kind === 'macro') this.hooks.onSelectMacro(hit.node);
         else if (hit.node.cell !== undefined) this.hooks.onSelectCell(hit.node.cell);
       } else if (hit.edge !== undefined) this.hooks.onSelectEdge(hit.edge, e.clientX, e.clientY);
     });
     this.host.addEventListener('pointermove', (e) => {
       const hit = this.hitTest(e);
+      if (hit?.node?.kind === 'macro') {
+        this.hooks.onHoverMacro(hit.node, e.clientX, e.clientY);
+        return;
+      }
       this.hooks.onHoverCell(hit?.node?.cell ?? null, e.clientX, e.clientY);
     });
     this.host.addEventListener('pointerleave', () => this.hooks.onHoverCell(null, 0, 0));
@@ -381,7 +388,7 @@ export class SchematicView {
       ctx.stroke();
       if (this.scale > 0.4) {
         ctx.fillStyle = col('--text');
-        ctx.fillText(n.kind === 'cell' ? (n.type ?? '').replace('2', '') : n.label, n.x + 3, n.y + n.height / 2 + 3, n.width - 6);
+        ctx.fillText(n.kind === 'cell' ? (n.type ?? '').replace('2', '') : n.kind === 'macro' ? `${n.label} ${n.macro?.caption ?? ''}` : n.label, n.x + 3, n.y + n.height / 2 + 3, n.width - 6);
       }
     }
   }

@@ -36,6 +36,28 @@ export interface Cell {
   /** Order of creation, for step-through synthesis. */
   seq: number;
   ram?: RamInfo;
+  /** Index into Netlist.macros when this gate is part of a higher-level operator (adder, ...). */
+  macro?: number;
+}
+
+export type MacroKind = 'add' | 'sub' | 'neg' | 'mul' | 'cmp' | 'shift' | 'select' | 'bitwise' | 'mux';
+
+/**
+ * A group of gates that synthesis emitted for one operator (e.g. an 8-bit adder). Purely a
+ * drawing aid: the schematic can show it as one block; simulation always uses the gates.
+ */
+export interface Macro {
+  id: number;
+  kind: MacroKind;
+  /** Short operator text: '+', '<', '&', '?:' ... */
+  label: string;
+  /** Gate type a bus-wide 'bitwise' macro repeats (AND2, NOT, ...). */
+  gate?: GateType;
+  width: number;
+  hierPath: string;
+  srcSpan: Span | null;
+  /** Declared operand/result pins, LSB first (bits that were optimised away are dropped). */
+  pins: { name: string; dir: 'input' | 'output'; nets: NetId[] }[];
 }
 
 export interface NetName {
@@ -98,6 +120,8 @@ export interface Netlist {
   signals: SignalInfo[];
   /** Nets that are clock inputs to flip-flops (used for clock controls). */
   clocks: NetId[];
+  /** Operator groups for the simplified schematic view. */
+  macros: Macro[];
 }
 
 export function cellOutputs(c: Cell): NetId[] {

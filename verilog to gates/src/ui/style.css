@@ -144,6 +144,10 @@ input[type='number'] { width: 70px; }
 .schematic .body { fill: var(--body); stroke: var(--stroke); stroke-width: 1.4; }
 .schematic .body.port { fill: var(--panel-2); }
 .schematic .body.box { fill: var(--accent-soft); stroke-dasharray: 4 2; }
+.schematic .body.block { fill: color-mix(in srgb, var(--accent) 8%, var(--body)); }
+.schematic .block-op { font-size: 20px; font-weight: 700; }
+.schematic .macro-tag { font-size: 9px; font-weight: 600; fill: var(--wirebus); }
+.schematic .node.macro { cursor: pointer; }
 .schematic .body.ram { fill: color-mix(in srgb, var(--hl) 10%, var(--body)); }
 .schematic .body-line, .schematic .clk-tri { fill: none; stroke: var(--stroke); stroke-width: 1.4; }
 .schematic .bus-bar { fill: var(--stroke); }

@@ -100,6 +100,7 @@ export function layoutGraph(g: LayoutGraph, nl: Netlist | null, opts: LayoutOpti
   const isSeqNode = (n: LNode): boolean => {
     if (n.kind === 'cell') return !!n.type && isSequential(n.type);
     if (n.kind === 'ram') return true;
+    if (n.kind === 'macro' && nl && n.macro) return n.macro.cells.some((c) => isSequential(nl.cells[c].type));
     if (n.kind === 'box' && nl) return nl.cells.some((c) => isSequential(c.type) && (c.hierPath === n.group || c.hierPath.startsWith(n.group + '.')));
     return false;
   };
