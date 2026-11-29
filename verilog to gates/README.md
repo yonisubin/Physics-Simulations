@@ -33,6 +33,18 @@ The full design is in [`docs/SPEC.md`](docs/SPEC.md).
 - **Sharing and export**: the source is compressed into the URL hash; export SVG, PNG, Yosys-style
   JSON netlist, or structural Verilog.
 
+## The RV32I example (milestone 6)
+
+`src/examples/rv32i.v` is a single-cycle RISC-V core (integer ALU, branches, JAL/JALR, LUI/AUIPC,
+LW/SW; no byte/halfword memory ops, FENCE, ECALL or CSRs) written in the supported subset, with a
+3-read-port register file and a data memory drawn as RAM blocks. It synthesizes to about 2,850
+gates, runs its ROM program (sum of 1..10, then shifts and compares) in both simulators, matches
+Icarus Verilog cycle for cycle, is formally equivalent to its source under Yosys, and reports its
+critical path (PC → instruction ROM → immediate mux → ALU adder → register-file write) and a maximum
+frequency of about 310 MHz with ripple-carry adders (higher with carry-lookahead).
+
+![RV32I core running its program](docs/screenshots/rv32i.png)
+
 | Hazard demo | Traffic-light FSM (dark theme) |
 | --- | --- |
 | ![Static-1 hazard with consensus suggestion](docs/screenshots/hazard.png) | ![Traffic light FSM](docs/screenshots/traffic-dark.png) |
@@ -114,9 +126,13 @@ the drawing does not reshuffle.
 - With the default inertial delays, a pulse shorter than a gate's delay is swallowed (as in the
   hazard demo, where the OR gate filters the 15 ps dip). The hazard panel still reports it and says
   it was filtered; switch to transport delays to see it on the wire.
-- Layout speed on this project's benchmarks is about 150–300 ms for ~1,000 gates and about 2.3 s
-  for ~8,500 gates (multiplier-heavy designs that create many long wires), slightly above the
-  spec's 200 ms / 2 s targets. Large designs open collapsed by module, and the canvas renderer is
-  used above 2,000 gates.
+- Performance (`npm run bench`, Node on the build machine): layout takes about 100–350 ms for
+  ~700–950 gates and about 2.0 s for ~8,500 gates. These are wide multiplier/ALU designs that create
+  10–15 dummy nodes per gate, and they land slightly over the spec's 200 ms per 1,000 gates and 2 s
+  per 10,000 gates. The event-driven simulator does about 1.6 M gate evaluations/s (target 1 M),
+  about 7,600 RV32I clock cycles per second; the zero-delay simulator does about 100 M/s. Large
+  designs open collapsed by module, and the canvas renderer is used above 2,000 gates.
+- A flat ~1,500-gate CPU top level is still dense to read as one drawing. Splitting it into more
+  modules (decoder, branch unit) gives a cleaner collapsed view.
 - Design choices for the spec's open questions: TypeScript throughout; signed arithmetic deferred
   to v2; latches are errors; desktop-first UI that stacks on tablets.

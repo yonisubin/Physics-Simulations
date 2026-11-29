@@ -101,7 +101,7 @@ export function toStructuralVerilog(nl: Netlist, moduleName = nl.top + '_gates')
       case 'DFFS': lines.push(`  always @(posedge ${a} or posedge ${s}) if (${s}) ${y} <= 1'b1; else ${y} <= ${b};`); break;
       case 'RAM': {
         const r = c.ram!;
-        const m = `mem${c.id}`;
+        const m = vid(r.name);
         lines.push(`  reg [${r.width - 1}:0] ${m} [${r.lo}:${r.lo + r.depth - 1}];`);
         let k = 0;
         for (let p = 0; p < r.writePorts; p++) {

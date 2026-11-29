@@ -666,7 +666,8 @@ function renderTiming(): void {
       <div class="legend"><span><i style="background:#64748b"></i>clk→q ${b.clkToQ}</span><span><i style="background:var(--crit)"></i>logic ${b.logic}</span><span><i style="background:#a855f7"></i>setup ${b.setup}</span></div>
       <p class="muted">f<sub>max</sub> = 1 / (t<sub>clk→q</sub> + t<sub>logic,max</sub> + t<sub>setup</sub>)</p>` : '';
   const crit = s.critical;
-  const steps = crit ? crit.nets.map((n) => `${esc(nl!.nets[n].name)} <span class="muted">@${s.arrival[n]}</span>`).join(' → ') : '';
+  const stepList = crit ? crit.nets.map((n) => `${esc(nl!.nets[n].name)} <span class="muted">@${s.arrival[n]}</span>`) : [];
+  const steps = (stepList.length > 16 ? [...stepList.slice(0, 8), `<span class="muted">… ${stepList.length - 16} more …</span>`, ...stepList.slice(-8)] : stepList).join(' → ');
   const rows = s.paths.slice(0, 30).map((p, i) => `<tr class="clickable ${p.slack < 0 ? 'bad' : ''}" data-path="${i}"><td>${esc(p.start)}</td><td>${esc(p.end)}</td><td>${p.arrival}</td><td>${p.slack}</td></tr>`).join('');
   const hold = s.hold.slice(0, 8).map((h) => `<tr class="${h.slack < 0 ? 'bad' : ''}"><td>${esc(h.end)}</td><td>${h.minArrival}</td><td>${h.slack}</td></tr>`).join('');
   el.innerHTML = `

@@ -206,7 +206,7 @@ export function analyzeTiming(nl: Netlist, lib: DelayLibrary = defaultDelays(), 
   hold.sort((a, b) => a.slack - b.slack);
 
   const breakdown = critical && critical.endKind === 'register'
-    ? { clkToQ: critical.startKind === 'register' ? lib.dff.clkToQ : 0, logic: critical.arrival - (critical.startKind === 'register' ? lib.dff.clkToQ : 0), setup: lib.dff.setup }
+    ? { clkToQ: critical.startKind === 'register' ? lib.dff.clkToQ : 0, logic: critical.arrival - (critical.startKind === 'register' ? lib.dff.clkToQ : 0), setup: worstRegEnd?.setup ?? lib.dff.setup }
     : null;
   return {
     period,
