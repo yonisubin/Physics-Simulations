@@ -1,4 +1,5 @@
 import { Span } from '../common/span';
+import { Consolidation, Overrides, buildConsolidation, chooseGroups } from './consolidate';
 import { CellId, Netlist, NetId, cellOutputs } from '../synth/netlist';
 import { GateType } from '../synth/gates';
 
@@ -34,7 +35,7 @@ export interface LNode {
   /** For dummies: the edge they belong to. */
   edge?: number;
   /** For consolidated nodes (blocks, bus-wide gates, wide gates): what they stand for. */
-  macro?: { title: string; caption: string; cells: CellId[]; span: Span | null };
+  macro?: { title: string; caption: string; cells: CellId[]; span: Span | null; group: number; level: number };
 }
 
 export interface LEdge {
@@ -66,16 +67,17 @@ export interface ViewOptions {
   fanoutLimit: number;
   /** Draw clock and asynchronous reset nets as labels at flip-flop pins. */
   labelClocks: boolean;
-  /** Simplified view: merge trees of 2-input AND/OR/XOR gates into wide gates. */
-  wideGates: boolean;
-  /** Largest fan-in of a merged wide gate. */
+  /**
+   * Consolidation level (see LEVELS in consolidate.ts): 0 gates, 1 cells, 2 operators,
+   * 3 statements, 4 stages, 5 modules (every instance drawn as a box).
+   */
+  level: number;
+  /** Per-group exceptions to the level, keyed by group key. */
+  overrides: Overrides;
+  /** Largest fan-in of a merged wide gate (level 1). */
   maxFanIn: number;
-  /** Simplified view: draw bus-wide logic (a & b on 8 bits, 8-bit ?:) as one gate. */
-  busGates: boolean;
-  /** Simplified view: draw adders, subtractors, multipliers, comparators, shifters as blocks. */
-  blocks: boolean;
-  /** Simplified view: draw the flip-flops of one multi-bit register as one block. */
-  registers: boolean;
+  /** Precomputed consolidation tree (built on demand when absent). */
+  consolidation?: Consolidation;
 }
 
 /** Default view: every module instance starts collapsed into a box. */
@@ -91,14 +93,11 @@ export function defaultCollapsed(nl: Netlist): Set<string> {
   return out;
 }
 
-export const defaultViewOptions = (): ViewOptions => ({ collapsed: new Set(), bundleBuses: true, expandedBuses: new Set(), fanoutLimit: 8, labelClocks: true, wideGates: false, maxFanIn: 8, busGates: false, blocks: false, registers: false });
+export const defaultViewOptions = (): ViewOptions => ({ collapsed: new Set(), bundleBuses: true, expandedBuses: new Set(), fanoutLimit: 8, labelClocks: true, maxFanIn: 8, level: 0, overrides: new Map() });
 
-/** Turn every simplification on (or off). */
-export function setSimplified(v: ViewOptions, on: boolean): void {
-  v.wideGates = on;
-  v.busGates = on;
-  v.blocks = on;
-  v.registers = on;
+/** All instance paths of the design (level 5 collapses them all). */
+export function allInstancePaths(nl: Netlist): Set<string> {
+  return defaultCollapsed(nl);
 }
 
 export const PIN = 16;
@@ -160,7 +159,7 @@ export function buildViewGraph(nl: Netlist, opts: ViewOptions): LayoutGraph {
   };
 
   // Which collapsed box (if any) hides a cell.
-  const collapsedPaths = [...opts.collapsed].filter((p) => p !== '').sort((a, b) => a.length - b.length);
+  const collapsedPaths = [...(opts.level >= 5 ? new Set([...opts.collapsed, ...defaultCollapsed(nl)]) : opts.collapsed)].filter((p) => p !== '').sort((a, b) => a.length - b.length);
   const boxOf = (hierPath: string): string | null => {
     for (const p of collapsedPaths) if (hierPath === p || hierPath.startsWith(p + '.')) return p;
     return null;
@@ -242,7 +241,7 @@ export function buildViewGraph(nl: Netlist, opts: ViewOptions): LayoutGraph {
   const makeRegion = (
     cells: CellId[],
     declared: { name: string; dir: 'input' | 'output'; nets: NetId[] }[],
-    spec: { label: string; key: string; type?: GateType; title: string; caption: string; span: Span | null; group: string; block: boolean },
+    spec: { label: string; key: string; type?: GateType; title: string; caption: string; span: Span | null; group: string; block: boolean; busMux?: boolean; groupId?: number; level?: number },
   ): LNode | null => {
     const set = new Set(cells);
     const driven = new Set<NetId>();
@@ -278,20 +277,36 @@ export function buildViewGraph(nl: Netlist, opts: ViewOptions): LayoutGraph {
       if (left.length) pins.push({ name: 'shared', nets: left, offset: 0, side: dir === 'input' ? 'in' : 'out' });
       return pins;
     };
-    const inPins = declared.length ? pinsOf('input', insSet, ins) : ins.map((n) => ({ name: '', nets: [n], offset: 0, side: 'in' as const }));
-    const outPins = declared.length ? pinsOf('output', outsSet, outs) : outs.map((n) => ({ name: 'Y', nets: [n], offset: 0, side: 'out' as const }));
+    // Without declared operands, bundle boundary nets per signal (a, b, op -> y, carry).
+    const bySignal = (nets: NetId[], side: 'in' | 'out'): LPin[] => {
+      const groupsBySig = new Map<string, { bit: number; net: NetId }[]>();
+      for (const n of nets) {
+        const nm = nl.nets[n].names[0];
+        const k = nm ? nm.sig.split('.').pop()! : '';
+        (groupsBySig.get(k) ?? groupsBySig.set(k, []).get(k)!).push({ bit: nm?.bit ?? 0, net: n });
+      }
+      return [...groupsBySig].map(([name, bits]) => ({ name, nets: bits.sort((a, b) => a.bit - b.bit).map((x) => x.net), offset: 0, side }));
+    };
+    const inPins = declared.length ? pinsOf('input', insSet, ins) : bySignal(ins, 'in');
+    const outPins = declared.length ? pinsOf('output', outsSet, outs) : bySignal(outs, 'out');
     // A bus mux whose data inputs were partly folded away is clearer as a "?:" block.
     let block = spec.block;
     let label = spec.label;
-    if (spec.type === 'MUX2' && inPins.map((p) => p.name).join(',') !== '0,1,S') {
+    if (spec.busMux && inPins.map((p) => p.name).join(',') !== '0,1,S') {
       block = true;
       label = '?:';
     }
-    const sz = spec.type && !block ? cellSize(spec.type, Math.max(2, inPins.length)) : { w: 88, h: Math.max(inPins.length, outPins.length, 2) * PIN + PIN };
+    // Blocks are wide enough for the label plus the pin labels on both sides.
+    const pinText = (ps: LPin[]) => Math.max(0, ...ps.map((p) => p.name.length + (p.nets.length > 1 ? String(p.nets.length - 1).length + 4 : 0))) * 5.2;
+    const labelW = label.length > 3 ? label.length * 7.2 : label.length * 13;
+    const textW = Math.max(labelW + pinText(inPins) + pinText(outPins) + 24, spec.caption.length * 6 + 8);
+    const sz = spec.type === 'MUX2' && !block
+      ? { w: 40, h: Math.max(4, inPins.length + 1) * PIN }
+      : spec.type && !block ? cellSize(spec.type, Math.max(2, inPins.length)) : { w: Math.max(88, Math.min(260, Math.ceil(textW / 4) * 4)), h: Math.max(inPins.length, outPins.length, 2) * PIN + PIN };
     const n = addNode({
       kind: 'macro', label, key: spec.key, type: block ? undefined : spec.type, group: spec.group, inPins, outPins,
       width: spec.type && !block && inPins.some((p) => p.nets.length > 1) ? sz.w + 8 : sz.w, height: sz.h,
-      macro: { title: spec.title, caption: spec.caption, cells, span: spec.span },
+      macro: { title: spec.title, caption: spec.caption, cells, span: spec.span, group: spec.groupId ?? -1, level: spec.level ?? 0 },
     });
     finishPins(n);
     for (const id of cells) region[id] = n.id;
@@ -299,127 +314,22 @@ export function buildViewGraph(nl: Netlist, opts: ViewOptions): LayoutGraph {
     return n;
   };
 
-  if (opts.registers) {
-    // Flip-flops sharing a register name, type, clock and reset become one register block.
-    const groups = new Map<string, CellId[]>();
+  if (opts.level > 0 || opts.overrides.size > 0) {
+    const tree = opts.consolidation ?? buildConsolidation(nl, { maxFanIn: opts.maxFanIn });
+    const chosen = chooseGroups(tree, opts.level, opts.overrides);
+    const cellsOf = new Map<number, CellId[]>();
     for (const c of nl.cells) {
-      if (!c.type.startsWith('DFF') || region[c.id] >= 0) continue;
-      const nm = nl.nets[c.output].names[0];
-      if (!nm || nm.bit === null) continue;
-      const k = `${c.hierPath}|${nm.sig}|${c.type}|${c.inputs[0]}|${c.inputs[2] ?? ''}`;
-      (groups.get(k) ?? groups.set(k, []).get(k)!).push(c.id);
+      const g = chosen[c.id];
+      if (g < 0 || region[c.id] >= 0 || isConst(c.id)) continue;
+      (cellsOf.get(g) ?? cellsOf.set(g, []).get(g)!).push(c.id);
     }
-    for (const [k, cells] of groups) {
-      if (cells.length < 2) continue;
-      const bit = (id: CellId) => nl.nets[nl.cells[id].output].names[0].bit!;
-      cells.sort((a, b) => bit(a) - bit(b));
-      const c0 = nl.cells[cells[0]];
-      const sig = nl.nets[c0.output].names[0].sig;
-      const lo = bit(cells[0]);
-      const hi = bit(cells[cells.length - 1]);
-      const pins: { name: string; dir: 'input' | 'output'; nets: NetId[] }[] = [
-        { name: 'D', dir: 'input', nets: cells.map((id) => nl.cells[id].inputs[1]) },
-        { name: 'C', dir: 'input', nets: [c0.inputs[0]] },
-      ];
-      if (c0.inputs[2] !== undefined) pins.push({ name: c0.type === 'DFFS' ? 'S' : 'R', dir: 'input', nets: [c0.inputs[2]] });
-      pins.push({ name: 'Q', dir: 'output', nets: cells.map((id) => nl.cells[id].output) });
-      makeRegion(cells, pins, {
-        label: 'REG',
-        key: `reg:${k}`,
-        title: `register ${sig}[${hi}:${lo}] · ${cells.length} ${c0.type} flip-flops`,
-        caption: `${sig.split('.').pop()}[${hi}:${lo}]`,
-        span: c0.srcSpan,
-        group: c0.hierPath,
-        block: true,
+    for (const [gid, cells] of cellsOf) {
+      if (cells.length < 2 && !tree.groups[gid].pins.length) continue;
+      const g = tree.groups[gid];
+      makeRegion(cells, g.pins, {
+        label: g.label, key: g.key, type: g.type, title: g.title, caption: g.caption, span: g.span, group: g.hierPath,
+        block: !g.type, busMux: g.busMux, groupId: g.id, level: g.level,
       });
-    }
-  }
-
-  if (opts.blocks || opts.busGates) {
-    const byMacro = new Map<number, CellId[]>();
-    for (const c of nl.cells) if (c.macro !== undefined && region[c.id] < 0 && !isConst(c.id)) (byMacro.get(c.macro) ?? byMacro.set(c.macro, []).get(c.macro)!).push(c.id);
-    for (const [mid, cells] of byMacro) {
-      const m = nl.macros[mid];
-      const busLike = m.kind === 'bitwise' || m.kind === 'mux';
-      if (busLike ? !opts.busGates : !opts.blocks) continue;
-      if (cells.length < 2) continue;
-      const names: Record<string, string> = { add: 'adder', sub: 'subtractor', neg: 'negate', mul: 'multiplier', cmp: 'comparator', shift: 'shifter', select: 'bit select', bitwise: 'bus gate', mux: 'bus mux' };
-      const out = nl.nets[nl.cells[cells[cells.length - 1]].output].name;
-      makeRegion(cells, m.pins, {
-        label: busLike ? `×${m.width}` : m.label,
-        key: `macro:${m.hierPath}|${m.kind}${m.label}|${m.srcSpan?.start.offset ?? ''}|${out}`,
-        type: m.kind === 'mux' ? 'MUX2' : m.gate,
-        title: `${m.width}-bit ${names[m.kind]} (${m.label}) · ${cells.length} gates`,
-        caption: busLike ? `×${m.width}` : `${m.width}-bit ${names[m.kind]}`,
-        span: m.srcSpan,
-        group: m.hierPath,
-        block: !busLike,
-      });
-    }
-  }
-
-  if (opts.wideGates) {
-    const BASE: Partial<Record<GateType, GateType>> = { AND2: 'AND2', NAND2: 'AND2', OR2: 'OR2', NOR2: 'OR2', XOR2: 'XOR2', XNOR2: 'XOR2' };
-    const NAME: Partial<Record<GateType, string>> = { AND2: 'AND', NAND2: 'NAND', OR2: 'OR', NOR2: 'NOR', XOR2: 'XOR', XNOR2: 'XNOR' };
-    const taken = new Uint8Array(nl.cells.length);
-    // A child merges into its parent when it is the plain base gate with a single consumer.
-    const absorbable = (net: NetId, base: GateType, hier: string): CellId | null => {
-      const d = nl.nets[net].driver;
-      if (d < 0 || taken[d] || region[d] >= 0) return null;
-      const c = nl.cells[d];
-      if (c.type !== base || c.hierPath !== hier || nl.nets[net].sinks.length !== 1 || outputNets.has(net)) return null;
-      return d;
-    };
-    const isRootCandidate = (c: (typeof nl.cells)[number]) => {
-      const base = BASE[c.type];
-      if (!base || region[c.id] >= 0) return false;
-      // Not a root if it would itself be absorbed by its single consumer.
-      const sinks = nl.nets[c.output].sinks;
-      if (sinks.length === 1 && !outputNets.has(c.output) && c.type === base) {
-        const p = nl.cells[sinks[0]];
-        if (BASE[p.type] === base && p.hierPath === c.hierPath && region[p.id] < 0) return false;
-      }
-      return true;
-    };
-    for (const root of nl.cells) {
-      if (!isRootCandidate(root)) continue;
-      const base = BASE[root.type]!;
-      const leaves = [...root.inputs];
-      const cells: CellId[] = [root.id];
-      taken[root.id] = 1;
-      let grew = true;
-      while (grew && leaves.length < opts.maxFanIn) {
-        grew = false;
-        for (let i = 0; i < leaves.length && leaves.length < opts.maxFanIn; i++) {
-          const d = absorbable(leaves[i], base, root.hierPath);
-          if (d === null) continue;
-          taken[d] = 1;
-          cells.push(d);
-          leaves.splice(i, 1, ...nl.cells[d].inputs);
-          grew = true;
-          i++;
-        }
-      }
-      if (cells.length < 2) {
-        taken[root.id] = 0;
-        continue;
-      }
-      const name = `${NAME[root.type]}${leaves.length}`;
-      const n = makeRegion(cells, [], {
-        label: name,
-        key: `wide:${root.hierPath}|${name}|${nl.nets[root.output].name}`,
-        type: root.type,
-        title: `${leaves.length}-input ${NAME[root.type]} · ${cells.length} two-input gates`,
-        caption: String(leaves.length),
-        span: root.srcSpan,
-        group: root.hierPath,
-        block: false,
-      });
-      // Keep the tree's leaf order (left to right) for the pins.
-      if (n) {
-        n.inPins = leaves.map((net) => ({ name: '', nets: [net], offset: 0, side: 'in' as const }));
-        finishPins(n);
-      }
     }
   }
 

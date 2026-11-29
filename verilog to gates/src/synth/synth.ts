@@ -525,6 +525,17 @@ class ModuleSynth {
 
   /** Variable bit select: balanced MUX2 tree on index bits (or decoder for unusual ranges). */
   private varSelect(base: { bits: NetId[]; msb: number; lsb: number }, idx: NetId[]): NetId {
+    const id = this.b.beginCell('mux-tree');
+    const y = this.varSelectInner(base, idx);
+    this.b.endCell(id, [
+      { name: 'D', dir: 'input', nets: base.bits },
+      { name: 'S', dir: 'input', nets: idx },
+      { name: 'Y', dir: 'output', nets: [y] },
+    ]);
+    return y;
+  }
+
+  private varSelectInner(base: { bits: NetId[]; msb: number; lsb: number }, idx: NetId[]): NetId {
     const b = this.b;
     if (base.msb >= base.lsb && base.lsb === 0) {
       let level = base.bits.slice();
@@ -844,6 +855,9 @@ class ModuleSynth {
     const items = s.items.filter((it) => it.labels !== null);
     // Match line per item.
     const labelConsts: (bigint | null)[] = [];
+    // All match lines of one case statement form a decoder (level-1 cell).
+    b.srcSpan = s.expr.span;
+    const decId = b.beginCell('decoder');
     const matches: NetId[] = items.map((it) => {
       b.srcSpan = it.span;
       const terms = it.labels!.map((l) => {
@@ -860,6 +874,10 @@ class ModuleSynth {
       });
       return b.reduce(terms, (x, y) => b.or(x, y), 0);
     });
+    b.endCell(decId, [
+      { name: 'S', dir: 'input', nets: sel },
+      { name: 'Y', dir: 'output', nets: matches },
+    ]);
     const constAll = labelConsts.every((v) => v !== null) && new Set(labelConsts.map(String)).size === labelConsts.length;
     // Execute each branch from the same starting state.
     const envs: Env[] = [];

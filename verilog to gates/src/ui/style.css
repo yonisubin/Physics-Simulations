@@ -146,6 +146,12 @@ input[type='number'] { width: 70px; }
 .schematic .body.box { fill: var(--accent-soft); stroke-dasharray: 4 2; }
 .schematic .body.block { fill: color-mix(in srgb, var(--accent) 8%, var(--body)); }
 .schematic .block-op { font-size: 20px; font-weight: 700; }
+.schematic .block-name { font-size: 11px; font-weight: 700; }
+.inline.detail input { width: 110px; }
+.crumbs { display: flex; flex-direction: column; gap: 4px; }
+.crumbs button { text-align: left; font-size: 12px; }
+.crumbs button.current { border-color: var(--accent); background: var(--accent-soft); }
+.crumbs .lvl { color: var(--muted); font-size: 11px; margin-right: 6px; }
 .schematic .macro-tag { font-size: 9px; font-weight: 600; fill: var(--wirebus); }
 .schematic .node.macro { cursor: pointer; }
 .schematic .body.ram { fill: color-mix(in srgb, var(--hl) 10%, var(--body)); }

@@ -13,6 +13,8 @@ export interface SchematicHooks {
   onSelectEdge(edge: number | null, clientX: number, clientY: number): void;
   onSelectMacro(node: LNode): void;
   onHoverMacro(node: LNode | null, clientX: number, clientY: number): void;
+  /** Double-click on a consolidated block: open it one level. */
+  onExpandNode(node: LNode): void;
 }
 
 /** Above this many visible gates the schematic is drawn on a canvas instead of SVG. */
@@ -294,6 +296,10 @@ export class SchematicView {
         else if (hit.node.kind === 'macro') this.hooks.onSelectMacro(hit.node);
         else if (hit.node.cell !== undefined) this.hooks.onSelectCell(hit.node.cell);
       } else if (hit.edge !== undefined) this.hooks.onSelectEdge(hit.edge, e.clientX, e.clientY);
+    });
+    this.host.addEventListener('dblclick', (e) => {
+      const hit = this.hitTest(e);
+      if (hit?.node?.kind === 'macro') this.hooks.onExpandNode(hit.node);
     });
     this.host.addEventListener('pointermove', (e) => {
       const hit = this.hitTest(e);

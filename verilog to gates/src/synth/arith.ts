@@ -14,14 +14,22 @@ export function add(b: NetlistBuilder, x: NetId[], y: NetId[], cin: NetId, style
     let c = cin;
     for (let i = 0; i < n; i++) {
       // Full adder: s = a ^ b ^ c, cout = (a & b) | (c & (a ^ b))
+      const cin = c;
+      const id = b.beginCell('adder-bit', i);
       const p = b.xor(x[i], y[i]);
       sum.push(b.xor(p, c));
       c = b.or(b.and(x[i], y[i]), b.and(c, p));
+      b.endCell(id, [
+        { name: 'A', dir: 'input', nets: [x[i]] },
+        { name: 'B', dir: 'input', nets: [y[i]] },
+        { name: 'Ci', dir: 'input', nets: [cin] },
+        { name: 'S', dir: 'output', nets: [sum[i]] },
+        { name: 'Co', dir: 'output', nets: [c] },
+      ]);
     }
     return { sum, cout: c };
   }
-  const p = x.map((xi, i) => b.xor(xi, y[i]));
-  const g = x.map((xi, i) => b.and(xi, y[i]));
+  const { p, g } = pgCells(b, x, y);
   const carries = prefixCarries(b, g, p, cin);
   const sum = p.map((pi, i) => b.xor(pi, carries[i]));
   return { sum, cout: carries[n] };
@@ -31,7 +39,37 @@ export function add(b: NetlistBuilder, x: NetId[], y: NetId[], cin: NetId, style
  * Kogge-Stone prefix: returns carries c[0..n] where c[0] = cin and c[i+1] is the carry out of bit i.
  * Group (G, P) combine: (G, P) o (G', P') = (G | P & G', P & P').
  */
+/** Propagate/generate pair per bit (a half adder each), tagged as PG cells. */
+function pgCells(b: NetlistBuilder, x: NetId[], y: NetId[]): { p: NetId[]; g: NetId[] } {
+  const p: NetId[] = [];
+  const g: NetId[] = [];
+  x.forEach((xi, i) => {
+    const id = b.beginCell('pg', i);
+    p.push(b.xor(xi, y[i]));
+    g.push(b.and(xi, y[i]));
+    b.endCell(id, [
+      { name: 'A', dir: 'input', nets: [xi] },
+      { name: 'B', dir: 'input', nets: [y[i]] },
+      { name: 'P', dir: 'output', nets: [p[i]] },
+      { name: 'G', dir: 'output', nets: [g[i]] },
+    ]);
+  });
+  return { p, g };
+}
+
 export function prefixCarries(b: NetlistBuilder, g: NetId[], p: NetId[], cin: NetId): NetId[] {
+  const id = b.beginCell('lookahead');
+  const out = prefixCarriesInner(b, g, p, cin);
+  b.endCell(id, [
+    { name: 'G', dir: 'input', nets: g },
+    { name: 'P', dir: 'input', nets: p },
+    { name: 'Ci', dir: 'input', nets: [cin] },
+    { name: 'C', dir: 'output', nets: out.slice(1) },
+  ]);
+  return out;
+}
+
+function prefixCarriesInner(b: NetlistBuilder, g: NetId[], p: NetId[], cin: NetId): NetId[] {
   const n = g.length;
   // Fold cin into bit 0's generate: G0 = g0 | p0 & cin.
   let G = g.slice();
@@ -63,13 +101,20 @@ export function lessThan(b: NetlistBuilder, x: NetId[], y: NetId[], style: Adder
   if (style === 'ripple' || x.length <= 2) {
     let c = b.const(1);
     for (let i = 0; i < x.length; i++) {
+      const cin = c;
+      const id = b.beginCell('carry', i);
       const p = b.xor(x[i], ny[i]);
       c = b.or(b.and(x[i], ny[i]), b.and(c, p));
+      b.endCell(id, [
+        { name: 'A', dir: 'input', nets: [x[i]] },
+        { name: 'B', dir: 'input', nets: [ny[i]] },
+        { name: 'Ci', dir: 'input', nets: [cin] },
+        { name: 'Co', dir: 'output', nets: [c] },
+      ]);
     }
     cout = c;
   } else {
-    const p = x.map((xi, i) => b.xor(xi, ny[i]));
-    const g = x.map((xi, i) => b.and(xi, ny[i]));
+    const { p, g } = pgCells(b, x, ny);
     cout = prefixCarries(b, g, p, b.const(1))[x.length];
   }
   return b.not(cout);

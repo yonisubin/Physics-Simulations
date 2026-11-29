@@ -38,6 +38,21 @@ export interface Cell {
   ram?: RamInfo;
   /** Index into Netlist.macros when this gate is part of a higher-level operator (adder, ...). */
   macro?: number;
+  /** Index into Netlist.stdCells when this gate is part of a standard cell (full adder, ...). */
+  std?: number;
+}
+
+export type StdCellKind = 'adder-bit' | 'carry' | 'pg' | 'lookahead' | 'mux-tree' | 'decoder';
+
+/** A small standard cell synthesis emitted (one full adder, one mux tree, ...): a drawing aid. */
+export interface StdCell {
+  id: number;
+  kind: StdCellKind;
+  /** Bit position inside its operator, when meaningful. */
+  bit: number;
+  hierPath: string;
+  srcSpan: Span | null;
+  pins: { name: string; dir: 'input' | 'output'; nets: NetId[] }[];
 }
 
 export type MacroKind = 'add' | 'sub' | 'neg' | 'mul' | 'cmp' | 'shift' | 'select' | 'bitwise' | 'mux';
@@ -122,6 +137,8 @@ export interface Netlist {
   clocks: NetId[];
   /** Operator groups for the simplified schematic view. */
   macros: Macro[];
+  /** Standard-cell groups (level 1 of the consolidated view). */
+  stdCells: StdCell[];
 }
 
 export function cellOutputs(c: Cell): NetId[] {

@@ -5,6 +5,7 @@ import { Span, spansOverlap } from '../common/span';
 import { CompileResult, compile } from '../compile';
 import { findTopCandidates } from '../elab/elaborate';
 import { EXAMPLES } from '../examples';
+import { Consolidation, LEVELS, Overrides, ancestors, buildConsolidation } from '../layout/consolidate';
 import { LNode, ViewOptions, buildViewGraph, defaultCollapsed, defaultViewOptions } from '../layout/graph';
 import { Layout, layoutNetlist } from '../layout/layout';
 import { layoutWithElk } from '../layout/elk';
@@ -38,11 +39,9 @@ interface Settings {
   render: 'auto' | 'svg' | 'canvas';
   engine: 'ours' | 'elk';
   /** Simplified view options (see ViewOptions). */
-  wideGates: boolean;
+  /** Consolidation level 0-5 (see LEVELS). */
+  level: number;
   maxFanIn: number;
-  busGates: boolean;
-  blocks: boolean;
-  registers: boolean;
 }
 
 const defaultSettings = (): Settings => ({
@@ -58,11 +57,8 @@ const defaultSettings = (): Settings => ({
   clockPeriod: 0,
   render: 'auto',
   engine: 'ours',
-  wideGates: false,
+  level: 0,
   maxFanIn: 8,
-  busGates: false,
-  blocks: false,
-  registers: false,
 });
 
 const store = {
@@ -105,6 +101,7 @@ const schematic = new SchematicView($('schematic'), $('schematic-inner'), $<HTML
   onSelectEdge: (e, x, y) => selectEdge(e, x, y),
   onSelectMacro: (n) => selectMacro(n),
   onHoverMacro: (n, x, y) => onHoverMacro(n, x, y),
+  onExpandNode: (n) => expandNode(n),
 });
 const wave = new WaveformView($<HTMLCanvasElement>('wave'));
 
@@ -127,6 +124,9 @@ let watched: string[] = [];
 let selectedCell: number | null = null;
 let selectedEdge: number | null = null;
 let selectedMacro: LNode | null = null;
+/** Consolidation tree of the current netlist and the user's per-block level choices. */
+let tree: Consolidation | null = null;
+const overrides: Overrides = new Map();
 let highlightPath: TimingPath | null = null;
 let topOverride: string | undefined;
 /** Per-gate delay edits, keyed by a stable cell key so they survive recompiles. */
@@ -246,6 +246,7 @@ function rebuild(resetView: boolean): void {
     return; // keep the last good schematic on screen
   }
   nl = result.netlist;
+  tree = buildConsolidation(nl, { maxFanIn: settings.maxFanIn, source });
   const gates = nl.cells.filter((c) => c.type !== 'CONST0' && c.type !== 'CONST1').length;
   status.textContent = `${gates} gates · ${Math.round(performance.now() - t0)} ms`;
   status.className = 'status ok';
@@ -254,6 +255,7 @@ function rebuild(resetView: boolean): void {
     designKey = key;
     view = { ...defaultViewOptions(), collapsed: defaultCollapsed(nl), fanoutLimit: settings.fanoutLimit, bundleBuses: settings.bundleBuses, labelClocks: settings.labelClocks };
     orderSeed = undefined;
+    overrides.clear();
     watched = [];
     selectedCell = null;
     selectedEdge = null;
@@ -278,14 +280,13 @@ function relayout(keepView: boolean): void {
   view.fanoutLimit = settings.fanoutLimit;
   view.bundleBuses = settings.bundleBuses;
   view.labelClocks = settings.labelClocks;
-  view.wideGates = settings.wideGates;
   view.maxFanIn = settings.maxFanIn;
-  view.busGates = settings.busGates;
-  view.blocks = settings.blocks;
-  view.registers = settings.registers;
   // Teaching mode reveals individual gates, so it always uses the full view.
-  if (teach) view.wideGates = view.busGates = view.blocks = view.registers = false;
-  $<HTMLInputElement>('chk-simple').checked = settings.wideGates || settings.busGates || settings.blocks || settings.registers;
+  view.level = teach ? 0 : settings.level;
+  view.overrides = teach ? new Map() : overrides;
+  view.consolidation = tree ?? undefined;
+  $<HTMLInputElement>('detail').value = String(settings.level);
+  $('detail-label').textContent = LEVELS[settings.level];
   if (settings.engine === 'elk') {
     const g = buildViewGraph(nl, view);
     const myNl = nl;
@@ -537,6 +538,88 @@ function onHoverMacro(n: LNode | null, x: number, y: number): void {
   if (n.macro.span) editor.mark([n.macro.span]);
 }
 
+/** Draw one gate or group at a chosen level: collapse to `gid`, or -1 = the bare gate. */
+function showAs(cell: number, gid: number): void {
+  if (!tree) return;
+  const chain = ancestors(tree, cell); // innermost first
+  const idx = gid < 0 ? -1 : chain.indexOf(gid);
+  // Open everything outside the target that would otherwise be drawn instead of it.
+  for (let i = chain.length - 1; i > idx; i--) {
+    const g = tree.groups[chain[i]];
+    if (overrides.get(g.key) === 'collapse') overrides.delete(g.key);
+    if (g.level <= settings.level) overrides.set(g.key, 'expand');
+  }
+  if (gid >= 0) {
+    const g = tree.groups[gid];
+    if (g.level <= settings.level) overrides.delete(g.key);
+    else overrides.set(g.key, 'collapse');
+  }
+  // Module boxes: drawing anything inside an instance needs it expanded.
+  const hp = nl!.cells[cell].hierPath;
+  if (hp) for (const p of [...view.collapsed]) if (hp === p || hp.startsWith(p + '.')) view.collapsed.delete(p);
+  afterLevelChange();
+}
+
+/** Open a consolidated block one level (double-click / Info button). */
+function expandNode(n: LNode): void {
+  if (!tree || !n.macro || n.macro.group < 0) return;
+  const g = tree.groups[n.macro.group];
+  if (overrides.get(g.key) === 'collapse') overrides.delete(g.key);
+  else overrides.set(g.key, 'expand');
+  selectedMacro = null;
+  afterLevelChange();
+}
+
+function afterLevelChange(): void {
+  relayout(true);
+  renderHierarchy();
+  renderLayoutPanel();
+  renderInfo();
+}
+
+function setLevel(level: number): void {
+  settings.level = level;
+  saveSettings();
+  overrides.clear();
+  if (nl && level < 5) view.collapsed = defaultCollapsed(nl);
+  orderSeed = undefined;
+  selectedMacro = null;
+  relayout(false);
+  renderHierarchy();
+  renderLayoutPanel();
+  renderInfo();
+}
+
+/** Breadcrumb of every level a gate belongs to, with a button to draw it at that level. */
+function levelCrumbs(cell: number, current: number | null): string {
+  if (!tree || !nl) return '';
+  const chain = ancestors(tree, cell);
+  const c = nl.cells[cell];
+  const rows = [`<button data-show="-1" class="${current === null ? 'current' : ''}"><span class="lvl">${LEVELS[0]}</span>${esc(c.type)} → ${esc(nl.nets[c.output].name)}</button>`];
+  for (const gid of chain) {
+    const g = tree.groups[gid];
+    rows.push(`<button data-show="${gid}" class="${current === gid ? 'current' : ''}" title="${esc(g.title)}"><span class="lvl">${LEVELS[g.level]}</span>${esc(g.label)} <span class="muted">${esc(g.caption)}</span></button>`);
+  }
+  if (c.hierPath) rows.push(`<button data-module="${esc(c.hierPath.split('.')[0])}"><span class="lvl">${LEVELS[5]}</span>${esc(c.hierPath.split('.')[0])} <span class="muted">module instance</span></button>`);
+  return `<h3>Show at level</h3><div class="crumbs" data-cell="${cell}">${rows.join('')}</div>${overrides.size ? '<div class="row"><button id="reset-levels" class="small">Reset per-block levels</button></div>' : ''}`;
+}
+
+function wireCrumbs(): void {
+  document.querySelectorAll<HTMLElement>('.crumbs').forEach((box) => {
+    const cell = Number(box.dataset.cell);
+    box.querySelectorAll<HTMLButtonElement>('button[data-show]').forEach((b) => (b.onclick = () => showAs(cell, Number(b.dataset.show))));
+    box.querySelectorAll<HTMLButtonElement>('button[data-module]').forEach((b) => (b.onclick = () => {
+      view.collapsed.add(b.dataset.module!);
+      selectedMacro = null;
+      afterLevelChange();
+    }));
+  });
+  $('reset-levels')?.addEventListener('click', () => {
+    overrides.clear();
+    afterLevelChange();
+  });
+}
+
 function selectMacro(n: LNode): void {
   selectedMacro = n;
   selectedCell = null;
@@ -631,13 +714,17 @@ function renderInfo(): void {
         <dt>output arrival</dt><dd>${Number.isFinite(outArr) ? outArr + ' ps' : '-'}</dd>
         <dt>delay through</dt><dd>${Number.isFinite(outArr) && Number.isFinite(inArr) ? outArr - inArr + ' ps (latest input to latest output)' : '-'}</dd>
       </dl>
+      <div class="row"><button id="expand-node">Open one level</button></div>
       <h3>Inputs</h3><dl class="kv">${n.inPins.map(pinRow).join('')}</dl>
       <h3>Outputs</h3><dl class="kv">${n.outPins.map(pinRow).join('')}</dl>
-      <p class="muted">The gates are highlighted. Untick "Simplified" to see them individually; simulation and timing always use the individual gates.</p>`;
+      ${levelCrumbs(m.cells[0], m.group)}
+      <p class="muted">Double-click a block to open it one level. Simulation and timing always use the individual gates.</p>`;
     $('goto-src')?.addEventListener('click', (e) => {
       e.preventDefault();
       if (m.span) editor.gotoOffset(m.span.start.offset);
     });
+    $('expand-node').onclick = () => expandNode(n);
+    wireCrumbs();
     return;
   }
   if (selectedCell !== null) {
@@ -660,7 +747,9 @@ function renderInfo(): void {
       <h3>Delay</h3>
       <div class="row"><input type="number" id="gate-delay" min="0" step="1" value="${cur}" /> ps
         <button id="gate-delay-reset" class="small">default (${base})</button></div>
-      <p class="muted">Edit one gate's delay and watch the critical path move.</p>`;
+      <p class="muted">Edit one gate's delay and watch the critical path move.</p>
+      ${levelCrumbs(c.id, null)}`;
+    wireCrumbs();
     $('goto-src')?.addEventListener('click', (e) => {
       e.preventDefault();
       if (c.srcSpan) editor.gotoOffset(c.srcSpan.start.offset);
@@ -892,13 +981,13 @@ function renderLayoutPanel(): void {
       ${row('layers', m.layers)}
     </tbody></table>
     <div class="row"><button id="elk-compare" class="small">Compare with ELK.js</button></div>
-    <h3>Simplify</h3>
+    <h3>Consolidation levels</h3>
+    <table class="t"><thead><tr><th>level</th><th>groups in this design</th></tr></thead><tbody>
+      ${LEVELS.map((name, L) => `<tr class="clickable ${L === settings.level ? 'bad' : ''}" data-level="${L}"><td>${L} ${name}</td><td>${L === 0 ? (nl ? nl.cells.length : 0) + ' gates' : L === 5 ? (nl ? defaultCollapsed(nl).size : 0) + ' instances' : (tree?.groups.filter((g) => g.level === L).length ?? 0) + ' groups'}</td></tr>`).join('')}
+    </tbody></table>
+    <p class="muted">1 Cells: half/full adders, carry cells, mux trees, decoders, AND-OR, wide gates · 2 Operators: word adders, comparators, shifters, bus gates, registers · 3 Statements: one block per assign/always · 4 Stages: connected combinational logic between registers · 5 Modules. ${overrides.size} per-block override(s).</p>
     <div class="settings-grid">
-      <label for="opt-wide">Merge gate trees into wide gates</label><input type="checkbox" id="opt-wide" ${settings.wideGates ? 'checked' : ''} />
       <label for="opt-fanin">Largest wide-gate fan-in</label><input type="number" id="opt-fanin" min="3" max="32" value="${settings.maxFanIn}" />
-      <label for="opt-busgates">Bus-wide logic as one gate (a &amp; b, muxes)</label><input type="checkbox" id="opt-busgates" ${settings.busGates ? 'checked' : ''} />
-      <label for="opt-blocks">Arithmetic as blocks (+ − × &lt; == shifts)</label><input type="checkbox" id="opt-blocks" ${settings.blocks ? 'checked' : ''} />
-      <label for="opt-regs">Multi-bit registers as one block</label><input type="checkbox" id="opt-regs" ${settings.registers ? 'checked' : ''} />
     </div>
     <p class="muted">Drawing only: simulation, timing and exported netlists always use the individual gates.</p>
     <h3>View</h3>
@@ -930,11 +1019,11 @@ function renderLayoutPanel(): void {
   $<HTMLInputElement>('opt-clk').onchange = (e) => relayoutWith(() => (settings.labelClocks = (e.target as HTMLInputElement).checked));
   $<HTMLInputElement>('opt-fanout').onchange = (e) => relayoutWith(() => (settings.fanoutLimit = Math.max(2, Number((e.target as HTMLInputElement).value) || 8)));
   $('collapse-buses')?.addEventListener('click', () => relayoutWith(() => view.expandedBuses.clear()));
-  $<HTMLInputElement>('opt-wide').onchange = (e) => relayoutWith(() => (settings.wideGates = (e.target as HTMLInputElement).checked));
-  $<HTMLInputElement>('opt-fanin').onchange = (e) => relayoutWith(() => (settings.maxFanIn = Math.min(32, Math.max(3, Number((e.target as HTMLInputElement).value) || 8))));
-  $<HTMLInputElement>('opt-busgates').onchange = (e) => relayoutWith(() => (settings.busGates = (e.target as HTMLInputElement).checked));
-  $<HTMLInputElement>('opt-blocks').onchange = (e) => relayoutWith(() => (settings.blocks = (e.target as HTMLInputElement).checked));
-  $<HTMLInputElement>('opt-regs').onchange = (e) => relayoutWith(() => (settings.registers = (e.target as HTMLInputElement).checked));
+  $<HTMLInputElement>('opt-fanin').onchange = (e) => relayoutWith(() => {
+    settings.maxFanIn = Math.min(32, Math.max(3, Number((e.target as HTMLInputElement).value) || 8));
+    if (nl) tree = buildConsolidation(nl, { maxFanIn: settings.maxFanIn, source: editor.text });
+  });
+  el.querySelectorAll<HTMLTableRowElement>('tr[data-level]').forEach((tr) => (tr.onclick = () => setLevel(Number(tr.dataset.level))));
 }
 
 function renderSettings(): void {
@@ -1177,17 +1266,7 @@ function initControls(): void {
   $('btn-fit').onclick = () => schematic.fit();
   $('btn-zoom-in').onclick = () => schematic.zoomBy(1.25);
   $('btn-zoom-out').onclick = () => schematic.zoomBy(0.8);
-  $<HTMLInputElement>('chk-simple').onchange = (e) => {
-    const on = (e.target as HTMLInputElement).checked;
-    settings.wideGates = settings.busGates = settings.blocks = settings.registers = on;
-    saveSettings();
-    orderSeed = undefined;
-    relayout(true);
-    schematic.fit();
-    renderLayoutPanel();
-    selectedMacro = null;
-    renderInfo();
-  };
+  $<HTMLInputElement>('detail').oninput = (e) => setLevel(Number((e.target as HTMLInputElement).value));
   $<HTMLInputElement>('chk-critical').onchange = () => {
     highlightPath = null;
     applyHighlights();

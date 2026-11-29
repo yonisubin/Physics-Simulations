@@ -56,6 +56,7 @@ export const SVG_STYLE = (dark = false) => `
   .stub-label { font-size: 9px; fill: ${dark ? '#fbbf24' : '#b45309'}; }
   .body.block { fill: ${dark ? '#1f2a3d' : '#f0f9ff'}; }
   .block-op { font-size: 20px; font-weight: 700; }
+  .block-name { font-size: 11px; font-weight: 700; }
   .macro-tag { font-size: 9px; font-weight: 600; fill: ${dark ? '#93c5fd' : '#1d4ed8'}; }
   .bus-label { font-size: 9px; fill: ${dark ? '#93c5fd' : '#1d4ed8'}; }
   .node.hl .body { stroke: #a855f7; stroke-width: 2.6; }

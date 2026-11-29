@@ -69,7 +69,9 @@
             <button id="btn-fit" title="Fit to screen">Fit</button>
             <button id="btn-zoom-in" title="Zoom in">+</button>
             <button id="btn-zoom-out" title="Zoom out">−</button>
-            <label class="inline" title="Draw adders, comparators, registers and bus logic as single blocks, and merge gate trees into wide gates"><input type="checkbox" id="chk-simple" /> Simplified</label>
+            <label class="inline detail" title="Consolidation level: how much of the circuit is drawn as larger blocks. Double-click a block to open it one level; use the Info tab to pick any level for one part.">Detail
+              <input type="range" id="detail" min="0" max="5" step="1" value="0" aria-label="Consolidation level" />
+              <span id="detail-label">Gates</span></label>
             <label class="inline"><input type="checkbox" id="chk-critical" checked /> Critical path</label>
           </div>
           <div class="tooltip" id="tooltip" hidden></div>

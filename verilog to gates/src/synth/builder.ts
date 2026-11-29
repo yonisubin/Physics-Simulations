@@ -1,6 +1,6 @@
 import { Span } from '../common/span';
 import { GateType } from './gates';
-import { Cell, CellId, HierGroup, Macro, MacroKind, Net, NetId, NetName, Netlist, Port, RamInfo, SignalInfo, cellOutputs, isSequential, netDisplayName } from './netlist';
+import { Cell, CellId, HierGroup, Macro, MacroKind, StdCell, StdCellKind, Net, NetId, NetName, Netlist, Port, RamInfo, SignalInfo, cellOutputs, isSequential, netDisplayName } from './netlist';
 
 interface BNet {
   names: NetName[];
@@ -24,6 +24,7 @@ interface BCell {
   seq: number;
   ram?: RamInfo;
   macro: number;
+  std: number;
 }
 
 interface BMacro {
@@ -70,6 +71,23 @@ export class NetlistBuilder {
     if (id < 0) return;
     this.macros[id].pins = pins;
     this.curMacro = -1;
+  }
+
+  stdCells: Omit<StdCell, 'id'>[] = [];
+  private curStd = -1;
+
+  /** Start tagging new gates as one standard cell (full adder, mux tree...). Nested calls return -1. */
+  beginCell(kind: StdCellKind, bit = 0): number {
+    if (this.curStd >= 0) return -1;
+    this.stdCells.push({ kind, bit, hierPath: this.hierPath, srcSpan: this.srcSpan, pins: [] });
+    this.curStd = this.stdCells.length - 1;
+    return this.curStd;
+  }
+
+  endCell(id: number, pins: StdCell['pins']): void {
+    if (id < 0) return;
+    this.stdCells[id].pins = pins;
+    this.curStd = -1;
   }
 
   newNet(name?: NetName): NetId {
@@ -127,7 +145,7 @@ export class NetlistBuilder {
       this.nets[o].driver = id;
       outputs.push(o);
     }
-    this.cells.push({ type, inputs: inputs.map((i) => this.find(i)), outputs, srcSpan: this.srcSpan, stmtSpan: this.stmtSpan, hierPath: this.hierPath, dead: false, seq: this.seq++, ram, macro: type === 'CONST0' || type === 'CONST1' ? -1 : this.curMacro });
+    this.cells.push({ type, inputs: inputs.map((i) => this.find(i)), outputs, srcSpan: this.srcSpan, stmtSpan: this.stmtSpan, hierPath: this.hierPath, dead: false, seq: this.seq++, ram, macro: type === 'CONST0' || type === 'CONST1' ? -1 : this.curMacro, std: type === 'CONST0' || type === 'CONST1' ? -1 : this.curStd });
     return outputs;
   }
 
@@ -296,6 +314,8 @@ export class NetlistBuilder {
         this.stmtSpan = c.stmtSpan;
         const savedMacro = this.curMacro;
         this.curMacro = c.macro;
+        const savedStd = this.curStd;
+        this.curStd = c.std;
         const before = this.cells.length;
         // Mark dead first so constructors don't return this very cell.
         c.dead = true;
@@ -316,6 +336,7 @@ export class NetlistBuilder {
         this.hierPath = savedPath;
         this.stmtSpan = savedStmt;
         this.curMacro = savedMacro;
+        this.curStd = savedStd;
         const simplified = r >= 0 && (this.cells.length !== before + 1 || this.cells[this.cells.length - 1].type !== c.type) && this.find(r) !== this.find(c.outputs[0]);
         if (simplified) {
           // Output now equals r. Move consumers onto r.
@@ -378,6 +399,7 @@ export class NetlistBuilder {
       if (c.outputs.length > 1 || c.type === 'RAM') cell.outputs = outs;
       if (c.ram) cell.ram = c.ram;
       if (c.macro >= 0) cell.macro = c.macro;
+      if (c.std >= 0) cell.std = c.std;
       for (const o of outs) nets[o].driver = id;
       cells.push(cell);
     }
@@ -408,6 +430,16 @@ export class NetlistBuilder {
       });
     });
     for (const c of cells) if (c.macro !== undefined) c.macro = remap.get(c.macro);
+    const usedStd = new Set(cells.filter((c) => c.std !== undefined).map((c) => c.std!));
+    const stdCells: StdCell[] = [];
+    const stdRemap = new Map<number, number>();
+    this.stdCells.forEach((m, i) => {
+      if (!usedStd.has(i)) return;
+      stdRemap.set(i, stdCells.length);
+      const live = (n: NetId) => netMap.get(this.find(n));
+      stdCells.push({ ...m, id: stdCells.length, pins: m.pins.map((p) => ({ name: p.name, dir: p.dir, nets: p.nets.map(live).filter((x): x is NetId => x !== undefined) })) });
+    });
+    for (const c of cells) if (c.std !== undefined) c.std = stdRemap.get(c.std);
     return {
       top,
       cells,
@@ -418,6 +450,7 @@ export class NetlistBuilder {
       signals: sigs,
       clocks: [...clocks],
       macros,
+      stdCells,
     };
   }
 
