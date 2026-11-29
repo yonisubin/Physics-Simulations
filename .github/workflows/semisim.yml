@@ -25,6 +25,9 @@ jobs:
       - run: cargo fmt --all -- --check
       - run: cargo clippy -p semisim-core -p semisim-wasm --all-targets -- -D warnings
       - run: cargo test -p semisim-core --release
+      - uses: taiki-e/install-action@cargo-llvm-cov
+      - name: Coverage (NFR-9, >= 80% lines)
+        run: cargo llvm-cov -p semisim-core --release --summary-only --fail-under-lines 80
       - name: Performance gate (NFR-1..3, fails on >20% regression vs bench/baseline.json)
         run: cargo run --release -p semisim-core --example perf -- --check bench/baseline.json
 

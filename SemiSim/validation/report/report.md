@@ -12,7 +12,7 @@ Silicon at 300 K, n_i = 1.0×10¹⁰ cm⁻³, V_T = 25.852 mV. Python 3.13.18, s
 | V-2 | Depletion width vs. reverse bias | W(−5 V) = 0.9024 µm | 0.9063 µm | max 1.43% (1–5 V) | < 5% | ✅ pass |
 | V-3 | Peak field at junction | E_max(−5 V) = 1.266e+05 V/cm | 1.274e+05 V/cm | max 1.75% (1–5 V) | < 5% | ✅ pass |
 | V-4 | Charge neutrality far from junction | p = 1e+16, n = 1e+17 | 1e+16, 1e+17 | 9.80e-11% | < 0.1% | ✅ pass |
-| V-5 | Equilibrium: zero current, flat Fermi level | |J| = 3.0e-25 A/cm², ΔE_F = 6.0e-22 eV | 0 | — | |J| < 1e-12 A/cm², ΔE_F < 1e-6 V | ✅ pass |
+| V-5 | Equilibrium: zero current, flat Fermi level | \|J\| = 3.0e-25 A/cm², ΔE_F = 6.0e-22 eV | 0 | — | \|J\| < 1e-12 A/cm², ΔE_F < 1e-6 V | ✅ pass |
 | V-6 | Forward I–V slope (diffusion current) | 59.95 mV/dec | 59.53 mV/dec | 0.72% | < 2% | ✅ pass |
 | V-7 | Low-bias ideality (depletion recombination) | n = 1.835 | 1.7 – 2.0 | — | 1.7 ≤ n ≤ 2.0 | ✅ pass |
 | V-8 | MOS-C flat-band and threshold voltage | see table | analytic | worst 0.25% | < 2% | ✅ pass |
@@ -21,8 +21,8 @@ Silicon at 300 K, n_i = 1.0×10¹⁰ cm⁻³, V_T = 25.852 mV. Python 3.13.18, s
 | V-11 | MOSFET subthreshold slope | 101.5 mV/dec | 93.9 mV/dec | 8.07% | < 10% | ✅ pass |
 | V-12 | Mesh convergence (1D diode) | max change 0.1129% | < 1% | 0.1129% | < 1% | ✅ pass |
 | V-12 | Mesh convergence (2D MOSFET) | I_D 2.10646e-04 → 2.09473e-04 A/µm | < 1% change | 0.557% | < 1% | ✅ pass |
-| V-13 | Current continuity (1D diode) | max |ΣI|/|I| = 5.2e-14 | 0 | 5.2e-14 | < 1e-6 | ✅ pass |
-| V-13 | Current continuity (2D MOSFET) | max |ΣI|/|I_D| = 8.5e-16 | 0 | 8.5e-16 | < 1e-6 | ✅ pass |
+| V-13 | Current continuity (1D diode) | max \|ΣI\|/\|I\| = 5.2e-14 | 0 | 5.2e-14 | < 1e-6 | ✅ pass |
+| V-13 | Current continuity (2D MOSFET) | max \|ΣI\|/\|I_D\| = 8.5e-16 | 0 | 8.5e-16 | < 1e-6 | ✅ pass |
 
 ## V-1 — Built-in potential, abrupt junction
 

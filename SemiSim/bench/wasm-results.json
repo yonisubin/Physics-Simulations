@@ -1,0 +1,22 @@
+{
+  "nfr1_1d_operating_point": {
+    "ms": 20.8,
+    "nodes": 925
+  },
+  "nfr2_1d_sweep50": {
+    "ms": 34.5,
+    "nodes": 133
+  },
+  "nfr3_2d_operating_point_default": {
+    "ms": 3496.2,
+    "nodes": 3542
+  },
+  "nfr3_2d_operating_point_10k": {
+    "ms": 11625,
+    "nodes": 7638
+  },
+  "mosfet_transfer_11_points": {
+    "ms": 6726.3,
+    "nodes": 3542
+  }
+}

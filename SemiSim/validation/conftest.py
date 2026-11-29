@@ -25,9 +25,12 @@ def pytest_sessionfinish(session, exitstatus):
         "| ID | Test | Measured | Reference | Error | Tolerance | Result |",
         "|---|---|---|---|---|---|---|",
     ]
+    def cell(v):
+        return str(v).replace("|", "\\|")
+
     for r in recs:
         lines.append(
-            f"| {r.vid} | {r.title} | {r.measured} | {r.expected} | {r.error} | {r.tolerance} | "
+            f"| {r.vid} | {cell(r.title)} | {cell(r.measured)} | {cell(r.expected)} | {cell(r.error)} | {cell(r.tolerance)} | "
             f"{'✅ pass' if r.passed else '❌ FAIL'} |"
         )
     lines.append("")

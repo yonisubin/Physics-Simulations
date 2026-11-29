@@ -9,3 +9,4 @@ __pycache__/
 .venv/
 web/test-results/
 web/playwright-report/
+dist/
