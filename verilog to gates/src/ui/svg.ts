@@ -117,7 +117,13 @@ function nodeMarkup(n: LNode, style: SymbolStyle, nl: Netlist | null): string {
     title = `${c.type} → ${nl.nets[c.output].name}${src}${c.hierPath ? ' in ' + c.hierPath : ''}`;
   } else if (n.kind === 'box') title = `${n.label} (click to expand)`;
   else if (n.kind === 'in') title = `${n.label} (click to toggle)`;
-  return `<g ${attrs.join(' ')}>${title ? `<title>${esc(title)}</title>` : ''}${symbolMarkup(n, style)}</g>`;
+  let extra = '';
+  if (n.kind === 'in' || n.kind === 'out') {
+    const nets = (n.kind === 'in' ? n.outPins[0] : n.inPins[0]).nets;
+    const x = n.kind === 'in' ? 0 : n.width;
+    extra = `<text class="port-value" data-nets="${nets.join(',')}" x="${x}" y="-4" text-anchor="${n.kind === 'in' ? 'start' : 'end'}"></text>`;
+  }
+  return `<g ${attrs.join(' ')}>${title ? `<title>${esc(title)}</title>` : ''}${symbolMarkup(n, style)}${extra}</g>`;
 }
 
 export function netTitle(nl: Netlist, nets: number[]): string {

@@ -207,6 +207,10 @@ export class EventSim {
     this.now = o.now;
     this.q.clear();
     this.lastChange.fill(-Infinity);
+    // History restarts at the copied state.
+    this.history.length = 0;
+    this.lastTx.fill(-1);
+    this.violations.length = 0;
     for (const [id, st] of this.rams) {
       const src = o.rams.get(id);
       if (src) st.words = src.words.map((w) => w.slice());

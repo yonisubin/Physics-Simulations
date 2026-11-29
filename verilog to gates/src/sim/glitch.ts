@@ -35,10 +35,11 @@ export function analyzeInputChange(sim: EventSim, changes: Record<string, bigint
   const shadow = new EventSim(sim.nl, { delays: sim.delays, model: 'transport', overrides: sim.overrides });
   shadow.settle();
   shadow.copyStateFrom(sim);
+  const initial = sim.v.slice();
   const t0 = shadow.now;
   for (const [k, v] of Object.entries(changes)) shadow.setInput(k, v, t0);
   shadow.settle();
-  return detectHazards(shadow, t0).map((h) => {
+  return detectHazards(shadow, t0, Infinity, { initial }).map((h) => {
     const mainTx = sim.history.filter((t) => t.net === h.net && t.time >= t0);
     return { ...h, filtered: sim.model === 'inertial' && mainTx.length < 2 };
   });
@@ -49,7 +50,7 @@ export function analyzeInputChange(sim: EventSim, changes: Record<string, bigint
  * glitches caused by unequal path delays. Root glitches are reported with the two
  * reconverging paths; classic SOP/POS hazards get a consensus-term suggestion.
  */
-export function detectHazards(sim: EventSim, t0: number, t1 = Infinity, opts: { includeInternal?: boolean } = {}): Hazard[] {
+export function detectHazards(sim: EventSim, t0: number, t1 = Infinity, opts: { includeInternal?: boolean; initial?: Uint8Array } = {}): Hazard[] {
   const nl = sim.nl;
   const byNet = new Map<NetId, Transition[]>();
   for (const t of sim.history) {
@@ -87,7 +88,8 @@ export function detectHazards(sim: EventSim, t0: number, t1 = Infinity, opts: { 
   const roots = [...rootSet];
   for (const net of roots) {
     const txs = byNet.get(net)!;
-    const before = valueBefore(sim, net, t0);
+    let before = valueBefore(sim, net, t0);
+    if (before > 1 && opts.initial) before = opts.initial[net];
     const after = txs[txs.length - 1].value;
     const kind: Hazard['kind'] = before === after ? (before === 1 ? 'static-1' : 'static-0') : 'dynamic';
     const cell = nl.nets[net].driver;

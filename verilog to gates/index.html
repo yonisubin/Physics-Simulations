@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Verilog to Gates</title>
+    <meta name="description" content="Turn synthesizable Verilog into a clickable gate-level schematic, simulate it with gate delays, find the critical path and watch glitches happen." />
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M4 6h12a10 10 0 0 1 0 20H4z' fill='%232563eb'/><path d='M26 16h4' stroke='%232563eb' stroke-width='3'/></svg>" />
+  </head>
+  <body>
+    <div id="app">
+      <header class="topbar">
+        <div class="brand"><span class="logo" aria-hidden="true"></span><span>Verilog <span class="arrow">→</span> Gates</span></div>
+        <div class="group">
+          <label class="select-wrap">Example
+            <select id="example-select" aria-label="Load an example"></select>
+          </label>
+          <label class="select-wrap" id="top-wrap" hidden>Top
+            <select id="top-select" aria-label="Top module"></select>
+          </label>
+        </div>
+        <div class="group sim-controls" role="group" aria-label="Simulation controls">
+          <button id="btn-reset" title="Reset simulation (flip-flops back to X)">Reset</button>
+          <button id="btn-step" title="One clock cycle">Step clock</button>
+          <button id="btn-run" title="Run the clock">Run</button>
+          <label class="inline">at <input id="clock-hz" type="number" min="0.1" max="1000" step="0.1" value="2" aria-label="Clock rate in Hz" /> Hz</label>
+          <label class="inline speed" title="Playback speed: circuit time per real time">Speed
+            <input id="speed" type="range" min="0" max="8" step="1" value="0" aria-label="Playback speed" />
+            <span id="speed-label">instant</span>
+          </label>
+          <span class="time" id="sim-time" title="Simulated time">t = 0 ps</span>
+        </div>
+        <div class="group right">
+          <button id="btn-teach" title="Step through synthesis one statement at a time">Teaching mode</button>
+          <button id="btn-share" title="Copy a link that reproduces this circuit">Share</button>
+          <div class="menu">
+            <button id="btn-export" aria-haspopup="true">Export ▾</button>
+            <div class="menu-list" id="export-menu" hidden>
+              <button data-export="svg">Schematic as SVG</button>
+              <button data-export="png">Schematic as PNG</button>
+              <button data-export="json">Netlist as JSON (Yosys-style)</button>
+              <button data-export="verilog">Netlist as structural Verilog</button>
+            </div>
+          </div>
+          <button id="btn-theme" title="Toggle light/dark theme">Theme</button>
+        </div>
+      </header>
+
+      <main class="workspace">
+        <section class="pane editor-pane" aria-label="Verilog source">
+          <div class="pane-head"><span>Source</span><span class="status" id="compile-status"></span></div>
+          <div id="editor"></div>
+          <ul class="diagnostics" id="diagnostics" aria-live="polite"></ul>
+        </section>
+
+        <section class="pane schematic-pane" aria-label="Schematic">
+          <div class="teach-bar" id="teach-bar" hidden>
+            <button id="teach-prev">◀</button>
+            <span id="teach-label"></span>
+            <button id="teach-next">▶</button>
+            <button id="teach-all">Show all</button>
+          </div>
+          <div class="schematic-view" id="schematic" tabindex="0">
+            <div class="schematic-inner" id="schematic-inner"></div>
+            <canvas id="schematic-canvas" hidden></canvas>
+            <div class="empty" id="schematic-empty">Type or pick an example to see its gates.</div>
+          </div>
+          <div class="view-tools">
+            <button id="btn-fit" title="Fit to screen">Fit</button>
+            <button id="btn-zoom-in" title="Zoom in">+</button>
+            <button id="btn-zoom-out" title="Zoom out">−</button>
+            <label class="inline"><input type="checkbox" id="chk-critical" checked /> Critical path</label>
+          </div>
+          <div class="tooltip" id="tooltip" hidden></div>
+          <div class="popover" id="bus-popover" hidden>
+            <label><span id="bus-popover-label"></span><input id="bus-popover-input" placeholder="0x1f or 31" /></label>
+            <button id="bus-popover-ok">Set</button>
+          </div>
+        </section>
+
+        <aside class="pane side-pane" aria-label="Panels">
+          <nav class="tabs" role="tablist">
+            <button role="tab" data-tab="info" class="active">Info</button>
+            <button role="tab" data-tab="timing">Timing</button>
+            <button role="tab" data-tab="hazards">Hazards</button>
+            <button role="tab" data-tab="hier">Hierarchy</button>
+            <button role="tab" data-tab="vectors">Vectors</button>
+            <button role="tab" data-tab="layout">Layout</button>
+            <button role="tab" data-tab="settings">Settings</button>
+          </nav>
+          <div class="tab-body" id="tab-info"></div>
+          <div class="tab-body" id="tab-timing" hidden></div>
+          <div class="tab-body" id="tab-hazards" hidden></div>
+          <div class="tab-body" id="tab-hier" hidden></div>
+          <div class="tab-body" id="tab-vectors" hidden></div>
+          <div class="tab-body" id="tab-layout" hidden></div>
+          <div class="tab-body" id="tab-settings" hidden></div>
+        </aside>
+
+        <section class="pane wave-pane" aria-label="Waveforms">
+          <div class="pane-head">
+            <span>Waveforms</span>
+            <span class="hint">wheel: zoom · drag: pan · click a wire to add it</span>
+            <button id="btn-wave-fit" class="small">Fit</button>
+            <button id="btn-wave-clear" class="small">Clear added</button>
+          </div>
+          <canvas id="wave" aria-label="Timing diagram"></canvas>
+        </section>
+      </main>
+      <div class="toast" id="toast" role="status" hidden></div>
+    </div>
+    <script type="module" src="/src/ui/main.ts"></script>
+  </body>
+</html>

@@ -247,6 +247,8 @@ describe('glitch detection', () => {
     sim.settle();
     const hz = analyzeInputChange(sim, { a: 0 });
     expect(hz.length).toBe(1);
+    expect(hz[0].kind).toBe('static-1');
+    expect(hz[0].filtered).toBe(true);
     expect(hz[0].suggestion).toContain('(b & c)');
     const t0 = sim.now;
     sim.setInput('a', 0);
